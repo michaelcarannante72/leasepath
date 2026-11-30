@@ -2,7 +2,7 @@
 
 LeasePath is a StreetEasy-style search for New York City apartments that take a housing voucher: HASA, CityFHEPS, and Section 8. The public site is [leasepath.app](https://leasepath.app).
 
-The apartments in the app are sample listings for practice. They are not vacancies, and LeasePath does not approve a rent. The amount on a person's shopping letter or voucher controls. Rent figures come from the housing specialist's criteria, one separate data module per program (see Rent data below).
+The apartments on the public site are copied from a printed HRA apartment list dated October 2026. LeasePath has not independently verified these units. Call to confirm the rent and that the unit is still available, and confirm with your worker before you pay anything. The list does not say whether vouchers are accepted; ask when you call. LeasePath does not approve a rent. The amount on a person's shopping letter or voucher controls.
 
 LeasePath is a web app only. It ships as a progressive web app (PWA) from [leasepath.app](https://leasepath.app). There is no Android or iOS store app, and no Trusted Web Activity, so there is no `/.well-known/assetlinks.json`.
 

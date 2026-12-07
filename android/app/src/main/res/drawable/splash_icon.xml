@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path
+        android:fillColor="#1C2D42"
+        android:pathData="M0,0h512v512H0z"/>
+    <image
+        android:width="180dp"
+        android:height="180dp"
+        android:src="@drawable/ic_launcher_foreground"
+        android:translateX="166"
+        android:translateY="166"/>
+</vector>

@@ -1,4 +1,6 @@
 import { handleApi } from '../server/api.js'
+import { runScheduledSearches } from '../server/searchServiceApi.js'
+import { createKvSearchStore } from '../server/searchServiceStore.js'
 import { policyHtml, policySlug } from '../server/policyPages.js'
 import { searchHtmlForPath, parseSearchPath } from '../server/searchPages.js'
 import { AccountBook, durableAccounts } from './accountBook.js'
@@ -57,7 +59,7 @@ function badRequest(status) {
 }
 
 // Clean shareable paths for hash-routed app pages. Each one 301s to the app route.
-const SHARE_PAGES = ['after-you-find', 'steps', 'resources', 'plan', 'blog', 'list-unit', 'listings-admin', 'edit-listing', 'voucher-ready', 'housing-connect', 'sponsor', 'listing-check', 'docs-tracker', 'guides', 'partners', 'quiz', 'start', 'rent-share', 'rent-calculator', 'roadmap', 'shelter-roadmap', 'after-movein', 'tenant-rights', 'utility-help', 'heap', 'viewing-checklist', 'viewing', 'waitlist', 'waitlist-tracker', 'youth', 'youth-lgbtq', 'install', 'share', 'install-and-share', 'caseworker-pack', 'inspection-prep', 'scam-alerts', 'moving-help', 'know-your-rights', 'landlord-welcome', 'match-alerts', 'income-check', 'income-prescreen', 'borough-guides']
+const SHARE_PAGES = ['after-you-find', 'steps', 'resources', 'plan', 'blog', 'list-unit', 'listings-admin', 'edit-listing', 'voucher-ready', 'housing-connect', 'sponsor', 'listing-check', 'docs-tracker', 'guides', 'partners', 'quiz', 'start', 'rent-share', 'rent-calculator', 'roadmap', 'shelter-roadmap', 'after-movein', 'tenant-rights', 'utility-help', 'heap', 'viewing-checklist', 'viewing', 'waitlist', 'waitlist-tracker', 'youth', 'youth-lgbtq', 'install', 'share', 'install-and-share', 'caseworker-pack', 'inspection-prep', 'scam-alerts', 'moving-help', 'know-your-rights', 'landlord-welcome', 'match-alerts', 'income-check', 'income-prescreen', 'borough-guides', 'search-desk', 'agent']
 export const SHARE_PATHS = Object.fromEntries(
   SHARE_PAGES.flatMap((page) => [[`/${page}`, `/#/${page}`], [`/${page}/`, `/#/${page}`]]),
 )
@@ -90,6 +92,26 @@ async function route(request, env) {
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'public, max-age=300',
+      },
+    }))
+  }
+  // Serve Digital Asset Links for TWA verification
+  if (url.pathname === '/.well-known/assetlinks.json') {
+    const assetLinks = [{
+      relation: ['delegate_permission/common.handle_all_urls'],
+      target: {
+        namespace: 'android_app',
+        package_name: 'app.leasepath',
+        sha256_cert_fingerprints: [
+          'PLACEHOLDER_SHA256_FINGERPRINT_REPLACE_WITH_PLAY_APP_SIGNING_CERT'
+        ]
+      }
+    }]
+    return withSecurity(new Response(JSON.stringify(assetLinks, null, 2), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json',
+        'cache-control': 'public, max-age=3600',
       },
     }))
   }
@@ -163,6 +185,11 @@ async function route(request, env) {
     listingsAdminToken: env.LISTINGS_ADMIN_TOKEN || '',
     authorization: request.headers.get('authorization') || '',
     searchParams: url.searchParams,
+    searchStore: env.LISTINGS_KV ? createKvSearchStore(env.LISTINGS_KV) : null,
+    stripeKey: env.STRIPE_SECRET_KEY || '',
+    billingMode: env.LEASEPATH_AGENT_BILLING || '',
+    outreachUrl: env.AGENT_OUTREACH_URL || '',
+    outreachToken: env.AGENT_OUTREACH_TOKEN || '',
     secure: url.protocol === 'https:',
   })
   if (guardCookie) result.cookies = [...(result.cookies || []), guardCookie]
@@ -181,5 +208,14 @@ export default {
         cookies: [],
       })
     }
+  },
+  async scheduled(_event, env, ctx) {
+    const job = runScheduledSearches({
+      store: env.LISTINGS_KV ? createKvSearchStore(env.LISTINGS_KV) : null,
+      outreachUrl: env.AGENT_OUTREACH_URL || '',
+      outreachToken: env.AGENT_OUTREACH_TOKEN || '',
+    })
+    if (ctx?.waitUntil) ctx.waitUntil(job)
+    else await job
   },
 }

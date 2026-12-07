@@ -1,0 +1,11 @@
+<resources>
+    <color name="colorPrimary">#1C2D42</color>
+    <color name="colorPrimaryVariant">#152033</color>
+    <color name="colorSecondary">#4A90D9</color>
+    <color name="colorSecondaryVariant">#3A7BC8</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="offline_bg">#F5F5F5</color>
+    <color name="offline_text">#1C2D42</color>
+    <color name="offline_accent">#4A90D9</color>
+</resources>

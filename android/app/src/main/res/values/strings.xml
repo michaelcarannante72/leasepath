@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">LeasePath</string>
+    <string name="asset_statements">[
+        {
+            "relation": ["delegate_permission/common.handle_all_urls"],
+            "target": {
+                "namespace": "web",
+                "site": "https://leasepath.app"
+            }
+        }
+    ]</string>
+    <string name="offline_icon_desc">Offline icon</string>
+    <string name="offline_title">You\'re offline</string>
+    <string name="offline_message">LeasePath needs an internet connection to search apartments and load resources. Please check your connection and try again.</string>
+    <string name="retry">Try again</string>
+    <string name="need_help_now">Need help now?</string>
+    <string name="offline_help_text">Emergency resources and shelters are available at nyc.gov/hra or call 311.</string>
+</resources>

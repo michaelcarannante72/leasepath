@@ -1,6 +1,6 @@
 import { handleApi } from '../server/api.js'
 import { policyHtml, policySlug } from '../server/policyPages.js'
-import { searchHtmlForPath, parseSearchPath } from '../server/searchPages.js'
+import { searchHtmlForPath, parseSearchPath, isRetiredSearchPath, retiredSearchHtml } from '../server/searchPages.js'
 import { AccountBook, durableAccounts } from './accountBook.js'
 import { UsageMeter, durableUsage } from './usageMeter.js'
 import { SECURITY_HEADERS } from './security.js'
@@ -131,6 +131,19 @@ async function route(request, env) {
       headers: {
         'content-type': 'text/html; charset=utf-8',
         'cache-control': 'public, max-age=300',
+      },
+    }))
+  }
+  if (isRetiredSearchPath(url.pathname)) {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return withSecurity(new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } }))
+    }
+    return withSecurity(new Response(request.method === 'HEAD' ? null : retiredSearchHtml(), {
+      status: 404,
+      headers: {
+        'content-type': 'text/html; charset=utf-8',
+        'cache-control': 'public, max-age=300',
+        'x-robots-tag': 'noindex',
       },
     }))
   }

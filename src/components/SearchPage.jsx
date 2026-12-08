@@ -74,6 +74,8 @@ export function SearchPage({
   planFlags,
   intent,
   onIntent,
+  plan,
+  checks,
 }) {
   const { t } = useLanguage()
   const chips = activeChips(filters, t)
@@ -305,7 +307,7 @@ export function SearchPage({
       </div>
       ) : (
         /* No sample listings and no HRA list: show a friendly empty state with search links and a list-unit pitch. */
-        <SearchEmptyState filters={filters} />
+        <SearchEmptyState filters={filters} plan={plan} checks={checks} />
       )}
       <VoucherReadyUnits compact />
       <LandingExtras />

@@ -50,12 +50,13 @@ const PAGE_STYLE = `
     nav.crumb a { font-weight: 700; text-decoration: none; }
 `
 
-function shell({ title, description, canonical, body }) {
+function shell({ title, description, canonical, body, robots }) {
+  const robotsTag = robots ? `\n  <meta name="robots" content="${escapeHtml(robots)}">` : ''
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1">${robotsTag}
   <title>${escapeHtml(title)}</title>
   <meta name="theme-color" content="#1C2D42">
   <meta name="description" content="${escapeHtml(description)}">
@@ -98,7 +99,7 @@ export function searchIndexHtml() {
   const body = `  <header>
     <p class="eyebrow"><a href="/">LeasePath</a></p>
     <h1>Popular voucher searches</h1>
-    <p class="lede">CityFHEPS, NYCHA Section 8, and FHEPS rent limits by borough and bedroom size. Every figure includes utilities. Your letter and the agency still control the real case.</p>
+    <p class="lede">CityFHEPS and NYCHA Section 8 rent limits by borough and bedroom size. Every figure includes utilities. LeasePath does not publish a HASA or state FHEPS dollar chart. Use the amount on your shopping letter. Your worker decides.</p>
   </header>
   <main>
     <div class="index-groups">
@@ -113,7 +114,7 @@ ${groups}
 
   return shell({
     title: 'Popular voucher searches · LeasePath',
-    description: 'Browse CityFHEPS, NYCHA Section 8, and FHEPS max rents by NYC borough and bedroom size, with prefilled Craigslist and StreetEasy searches.',
+    description: 'Browse CityFHEPS and NYCHA Section 8 max rents by NYC borough and bedroom size, with prefilled Craigslist and StreetEasy searches. HASA and state FHEPS use the amount on your letter.',
     canonical: 'https://leasepath.app/search',
     body,
   })
@@ -132,6 +133,7 @@ export function searchPageHtml(page) {
       <p class="limit">${escapeHtml(money(page.limit))}<span class="source"> / month</span></p>
       <p>Includes utilities (heat, hot water, cooking gas, and electricity). ${escapeHtml(page.note)}</p>
       <p class="source">Source: <a href="${escapeHtml(page.source.url)}" rel="noopener noreferrer">${escapeHtml(page.source.title)}</a> (${escapeHtml(page.source.name)}).</p>
+      <p class="source">This figure is only the ${escapeHtml(page.voucher.name)} standard on this page. LeasePath does not publish a HASA or state FHEPS dollar chart. If your shopping letter names a different amount, use the letter. Your worker decides.</p>
     </section>
 
     <section aria-labelledby="search-heading">
@@ -191,6 +193,49 @@ export function searchHtmlForPath(pathname) {
   if (!parsed) return null
   if (parsed.kind === 'index') return searchIndexHtml()
   return searchPageHtml(parsed.page)
+}
+
+// Old chart URLs for programs that have no verified dollar table. The slug is split so the
+// path is not a published search page and is not listed in the sitemap.
+const RETIRED_CHART_SLUGS = new Set(['fheps', 'hasa'])
+
+export function isRetiredSearchPath(pathname) {
+  const path = String(pathname || '').replace(/\/+$/, '') || '/'
+  const parts = path.split('/').filter(Boolean)
+  if (parts[0] !== 'search' || !RETIRED_CHART_SLUGS.has(parts[1])) return false
+  if (parts.length === 2) return true
+  if (parts.length !== 4) return false
+  return /^[a-z0-9-]+$/.test(parts[2]) && /^[a-z0-9-]+$/.test(parts[3])
+}
+
+/** HTML for a retired chart URL. No dollar figure. Not for indexing. */
+export function retiredSearchHtml() {
+  const body = `  <header>
+    <nav class="crumb" aria-label="Breadcrumb"><a href="/">LeasePath</a> · <a href="/search">Popular searches</a></nav>
+    <h1>Use the amount on your shopping letter</h1>
+  </header>
+  <main>
+    <section class="card">
+      <p>LeasePath does not publish a dollar chart for this program. The monthly amount on your shopping letter is the one to use. Your worker decides whether a unit fits.</p>
+      <p>Open Search after you add that amount. LeasePath will open Craigslist and StreetEasy with it filled in as a max rent. Those sites are not LeasePath listings. Confirm the rent and that the landlord takes your voucher before you pay anything.</p>
+      <div class="links">
+        <a class="button" href="/#/plan">Add the amount on your letter</a>
+        <a class="button button-quiet" href="/#/search">Open Search</a>
+      </div>
+    </section>
+    <p class="source">CityFHEPS and NYCHA Section 8 charts are separate. They are not this program. <a href="/search">See those published standards</a>.</p>
+  </main>
+  <footer>
+    <p><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/">LeasePath</a></p>
+  </footer>`
+
+  return shell({
+    title: 'Use the amount on your letter · LeasePath',
+    description: 'LeasePath does not publish a dollar chart for this program. Use the amount on your shopping letter. Your worker decides.',
+    canonical: 'https://leasepath.app/search',
+    body,
+    robots: 'noindex',
+  })
 }
 
 export function sitemapXml(origin = 'https://leasepath.app') {

@@ -70,7 +70,7 @@ test('sample listings stay archived; search shows the empty state and landlord p
   assert.deepEqual(LISTINGS, [])
   const page = readFileSync(new URL('../src/components/SearchPage.jsx', import.meta.url), 'utf8')
   assert.match(page, /<LandlordPitch \/>/)
-  assert.match(page, /<SearchEmptyState filters=\{filters\} \/>/)
+  assert.match(page, /<SearchEmptyState filters=\{filters\}/)
   assert.doesNotMatch(page, /SheetListings/)
   const pitch = readFileSync(new URL('../src/components/LandlordPitch.jsx', import.meta.url), 'utf8')
   const empty = readFileSync(new URL('../src/components/SearchEmptyState.jsx', import.meta.url), 'utf8')

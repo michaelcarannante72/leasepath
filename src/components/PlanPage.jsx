@@ -20,17 +20,17 @@ export function PlanPage({ plan, onChange, checks, onChecks, signedIn, onDeleteA
       <p className="eyebrow">{tx("My voucher")}</p>
       <h1>{tx("The figures on your letter")}</h1>
       <p className="lede">
-        {tx("LeasePath keeps this on this phone so search can compare sample rents with it. The shopping letter date and the other check answers below stay on this phone only. If you sign in, the same figures stay on your account. It does not decide who gets help.")}
+        {tx("LeasePath keeps this on this phone so Search can open Craigslist and StreetEasy at the monthly amount. The shopping letter date and the other check answers below stay on this phone only. If you sign in, the same figures stay on your account. It does not decide who gets help.")}
       </p>
       <p className="after-link"><a href="#/caseworker-pack">{tx("Build a caseworker share pack from this phone →")}</a></p>
       <p className="next-action">
         {plan.receiving === 'none'
-          ? 'Apply first. Search stays open while you do.'
+          ? tx("Apply first. Search stays open while you do.")
           : !plan.program
-            ? 'Next: pick the voucher named on your letter. Search can then mark which samples fit it.'
-            : !Number(plan.letterRent)
-              ? 'Next: add the monthly amount from your letter. Each card will say if the asking rent is inside it.'
-              : 'Next: go back to Search. The cards compare these figures with the sample rents.'}
+            ? tx("Next: pick the voucher named on your letter.")
+            : !Number(plan.letterRent) && !Number(checks.rentLimit)
+              ? tx("Next: add the monthly amount from your letter. Search can open Craigslist and StreetEasy at that amount.")
+              : tx("Next: go back to Search. It opens Craigslist and StreetEasy at the amount you typed. Your worker still decides.")}
       </p>
       {plan.receiving === 'none' && (
         <section className="panel">

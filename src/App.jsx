@@ -854,6 +854,8 @@ export default function App() {
               onToggleSave={toggleSaved}
               onOpen={(id) => go(`#/listing/${id}`)}
               planFlags={(item) => assessListing(item, plan, checks)}
+              plan={plan}
+              checks={checks}
               intent={intent}
               onIntent={chooseIntent}
               onAsk={() => { setAssistantListingId(null); setAssistantOpen(true) }}

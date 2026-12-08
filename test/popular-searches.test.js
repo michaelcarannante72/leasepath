@@ -9,7 +9,7 @@ import {
   BOROUGHS,
   parseSearchPath,
 } from '../src/data/voucherSearches.js'
-import { searchHtmlForPath, sitemapXml } from '../server/searchPages.js'
+import { isRetiredSearchPath, retiredSearchHtml, sitemapXml } from '../server/searchPages.js'
 
 const stub = 'export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env } }'
 register(`data:text/javascript,${encodeURIComponent(`
@@ -65,6 +65,8 @@ test('Worker serves /search index and a detail page with SEO tags and security h
   assert.match(indexHtml, /<title>Popular voucher searches · LeasePath<\/title>/)
   assert.match(indexHtml, /rel="canonical" href="https:\/\/leasepath\.app\/search"/)
   assert.match(indexHtml, /Consult our Resource Navigator/)
+  assert.match(indexHtml, /does not publish a HASA or state FHEPS dollar chart/)
+  assert.doesNotMatch(indexHtml, /FHEPS rent limits/)
   assert.doesNotMatch(indexHtml, /housing coach/i)
 
   const path = '/search/cityfheps/bronx/1br'
@@ -79,9 +81,23 @@ test('Worker serves /search index and a detail page with SEO tags and security h
   assert.match(html, /rel="canonical" href="https:\/\/leasepath\.app\/search\/cityfheps\/bronx\/1br"/)
   assert.match(html, /Applying is always free/)
   assert.match(html, /Consult our Resource Navigator/)
+  assert.match(html, /This figure is only the NYCHA Section 8|This figure is only the CityFHEPS/)
+  assert.match(html, /does not publish a HASA or state FHEPS dollar chart/)
+  assert.doesNotMatch(html, /You may qualify/)
   assert.doesNotMatch(html, /housing coach/i)
 
-  assert.equal((await worker.fetch(new Request(`${base}/search/hasa/bronx/1br`), env)).status, 404)
+  const retired = await worker.fetch(new Request(`${base}/search/hasa/bronx/1br`), env)
+  assert.equal(retired.status, 404)
+  assert.match(retired.headers.get('content-type'), /text\/html/)
+  assert.equal(retired.headers.get('x-robots-tag'), 'noindex')
+  const retiredHtml = await retired.text()
+  assert.match(retiredHtml, /Use the amount on your shopping letter/)
+  assert.match(retiredHtml, /Your worker decides/)
+  assert.match(retiredHtml, /href="\/#\/plan"/)
+  assert.doesNotMatch(retiredHtml, /You may qualify|\$\d/)
+  assert.equal(isRetiredSearchPath('/search/fheps/brooklyn/2br'), true)
+  assert.match(retiredSearchHtml(), /noindex/)
+  assert.equal((await worker.fetch(new Request(`${base}/search/fheps/brooklyn/2br`), env)).status, 404)
   assert.equal((await worker.fetch(new Request(`${base}/search/cityfheps/bronx/1br`, { method: 'POST' }), env)).status, 405)
   assert.equal((await worker.fetch(new Request(`${base}/search/`, { method: 'HEAD' }), env)).status, 200)
 })

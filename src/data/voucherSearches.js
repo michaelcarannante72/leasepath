@@ -100,6 +100,37 @@ export function streeteasyUrl(borough, size, limit) {
   return `${base}%7Cbeds:${size.beds}`
 }
 
+const ANY_SIZE = { beds: null }
+
+/**
+ * Craigslist and StreetEasy searches capped at a dollar amount the renter typed.
+ * No program chart is used. Borough "All" and bedroom "Any" leave that filter off.
+ */
+export function letterListingLinks({ amount, boroughName, beds }) {
+  const rent = Number(amount)
+  const sizeSlug = beds && beds !== 'Any' ? BEDS_TO_SIZE[beds] : null
+  const size = sizeSlug ? SIZES.find((item) => item.slug === sizeSlug) : null
+  const borough = boroughName && boroughName !== 'All'
+    ? BOROUGHS.find((item) => item.name === boroughName)
+    : null
+  const bed = size || ANY_SIZE
+  if (!borough) {
+    const craigslist = bed.beds === null
+      ? `https://newyork.craigslist.org/search/apa?max_price=${rent}`
+      : `https://newyork.craigslist.org/search/apa?max_price=${rent}&min_bedrooms=${bed.beds}&max_bedrooms=${bed.beds}`
+    const streeteasy = bed.beds === null
+      ? `https://streeteasy.com/for-rent/nyc/price:-${rent}`
+      : `https://streeteasy.com/for-rent/nyc/price:-${rent}%7Cbeds:${bed.beds}`
+    return { craigslist, streeteasy, boroughLabel: 'New York City', amount: rent }
+  }
+  return {
+    craigslist: craigslistUrl(borough, bed, rent),
+    streeteasy: streeteasyUrl(borough, bed, rent),
+    boroughLabel: borough.name,
+    amount: rent,
+  }
+}
+
 export function pagePath(voucherSlug, boroughSlug, sizeSlug) {
   return `/search/${voucherSlug}/${boroughSlug}/${sizeSlug}`
 }

@@ -12,9 +12,9 @@ const EN = {
   'nav.resources': 'Resources',
   'nav.ruby': 'Ruby',
   'nav.blog': 'Blog',
-  'nav.plan': 'My voucher',
+  'nav.plan': 'My search',
   'nav.home': 'Home',
-  'nav.handbook': 'Guides',
+  'nav.handbook': 'Vouchers',
   'nav.tools': 'Tools',
   'nav.pricing': 'Pricing',
   'nav.main': 'Main',
@@ -89,14 +89,14 @@ const EN = {
   'resources.afterFind': 'After you find an apartment',
   'resources.chap': 'Coming 2027: CHAP, a new city voucher (press reporting)',
 
-  'ruby.intro.eyebrow': 'Resource Navigator',
+  'ruby.intro.eyebrow': 'AI apartment hunter',
   'ruby.intro.title': 'Meet Ruby',
-  'ruby.intro.body': 'Ruby is LeasePath’s Resource Navigator and voucher specialist. She helps voucher holders through the NYC rental search — shelter, SRO, HRA bureaucracy, documents for a landlord, broker, or caseworker, and deadlines.',
+  'ruby.intro.body': 'Ruby is an AI apartment hunter for busy NYC renters. Give her a budget and bedroom count, talk with her live, and tap Approve before any landlord note goes out.',
   'ruby.intro.persona': 'A spunky, straightforward Dominican woman in her 40s who takes no BS. Short answers. No runaround.',
   'ruby.intro.talk': 'Talk to Ruby',
   'ruby.intro.later': 'Maybe later',
   'ruby.welcome':
-    "Hi, I'm Ruby. I'm designed to assist you in your housing search and help you navigate the complex and fiercely competitive NYC rental market.\n\nI help you stay focused on finding that apartment with a housing voucher.\n\nI know it can be difficult, even exhausting, to search for an apartment with a voucher.\n\nFrom here on out, you don't have to do it alone. I will walk you through every step: from homeless to shelter, to SRO, to navigating the complexities of HRA's bureaucracy. I'll help you keep track of your documents and deadlines for your landlord, broker and caseworker.\n\nWelcome to LeasePath. Let's get you into an apartment.\n\nHave you been given a shopping letter yet by your caseworker?",
+    "Hi, I'm Ruby. I'm an AI apartment hunter from LeasePath, not a person.\n\nI help busy NYC renters hunt for an apartment without spending nights and weekends chasing listings.\n\nTell me your monthly dollar limit and bedroom count. I search listings that fit, then draft a landlord or broker note.\n\nNothing goes out until you tap Approve.\n\nWelcome to LeasePath. Let's find you an apartment.\n\nWhat monthly rent limit and bedroom size should I hunt with?",
 }
 
 Object.assign(EN, PAGE_EN)
@@ -107,9 +107,9 @@ const ES = {
   'nav.resources': 'Recursos',
   'nav.ruby': 'Ruby',
   'nav.blog': 'Blog',
-  'nav.plan': 'Mi vale',
+  'nav.plan': 'Mi búsqueda',
   'nav.home': 'Inicio',
-  'nav.handbook': 'Guías',
+  'nav.handbook': 'Vales',
   'nav.tools': 'Herramientas',
   'nav.pricing': 'Precios',
   'nav.main': 'Principal',
@@ -184,14 +184,14 @@ const ES = {
   'resources.afterFind': 'Después de encontrar un apartamento',
   'resources.chap': 'Llega en 2027: CHAP, un vale nuevo de la ciudad (según la prensa)',
 
-  'ruby.intro.eyebrow': 'Navegadora de Recursos',
+  'ruby.intro.eyebrow': 'Cazadora de apartamentos con IA',
   'ruby.intro.title': 'Conoce a Ruby',
-  'ruby.intro.body': 'Ruby es la Navegadora de Recursos de LeasePath y especialista en cupones. Te acompaña en la búsqueda de renta en NYC — refugio, SRO, la burocracia de HRA, papeles para el landlord, el broker o el trabajador de caso, y las fechas límite.',
+  'ruby.intro.body': 'Ruby es una cazadora de apartamentos con IA para inquilinos ocupados en NYC. Dale tu presupuesto y el número de cuartos, habla con ella en vivo y toca Aprobar antes de que salga cualquier nota al landlord.',
   'ruby.intro.persona': 'Una dominicana directa y con carácter, en sus 40, que no traga cuento. Respuestas cortas. Sin rodeos.',
   'ruby.intro.talk': 'Hablar con Ruby',
   'ruby.intro.later': 'Tal vez después',
   'ruby.welcome':
-    'Hola, soy Ruby. Estoy aquí para ayudarte en tu búsqueda de vivienda y a navegar el mercado de renta en NYC, que está bien difícil y competitivo.\n\nTe ayudo a mantener el foco en conseguir ese apartamento con un vale de vivienda.\n\nSé que buscar con vale puede ser agotador.\n\nDe aquí en adelante no tienes que hacerlo solo/a. Te acompaño en cada paso: de la calle al refugio, al SRO, y por la burocracia de HRA. Te ayudo a llevar la cuenta de tus documentos y fechas con el landlord, el broker y tu trabajador de caso.\n\nBienvenido/a a LeasePath. Vamos a conseguirte un apartamento.\n\n¿Ya te dieron la shopping letter tu trabajador de caso?',
+    'Hola, soy Ruby. Soy una cazadora de apartamentos con IA de LeasePath, no una persona.\n\nAyudo a inquilinos ocupados en NYC a buscar apartamento sin pasar noches y fines de semana detrás de anuncios.\n\nDime tu límite mensual en dólares y el número de cuartos. Busco anuncios que encajen y redacto una nota al landlord o al broker.\n\nNada sale hasta que tocas Aprobar.\n\nBienvenido/a a LeasePath. Vamos a encontrarte un apartamento.\n\n¿Con qué límite de renta y número de cuartos busco?',
 }
 Object.assign(ES, PAGE_ES)
 

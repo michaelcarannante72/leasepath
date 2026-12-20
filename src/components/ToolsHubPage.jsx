@@ -3,10 +3,8 @@ import { tx } from '../i18nAuto.js'
 const TOOLS = [
   { href: '#/rent-calculator', title: 'Rent-limit calculator', detail: 'See how an asking rent sits next to the dollar amount you enter.' },
   { href: '#/listing-check', title: 'Listing checker', detail: 'Paste a listing and check rent, fees, and scam signals.' },
-  { href: '#/scam-alerts', title: 'No-voucher and scam checker', detail: 'Ads that refuse vouchers, fee demands, and wire requests.' },
-  { href: '#/plan', title: 'My voucher notes', detail: 'Keep the dollar limit and household notes on this device.' },
-  { href: '#/search', title: 'Search links', detail: 'Open popular voucher searches with a rent limit already set.' },
-  { href: '#/caseworker-pack', title: 'Caseworker pack', detail: 'A shareable packet of the pages you used.' },
+  { href: '#/search', title: 'Search samples', detail: 'Browse sample listings with a rent limit already set.' },
+  { href: '#/viewing-checklist', title: 'Viewing checklist', detail: 'What to ask and what to photograph.' },
 ]
 
 export function ToolsHubPage() {
@@ -25,6 +23,7 @@ export function ToolsHubPage() {
           </li>
         ))}
       </ul>
+      <p className="lp-fine"><a href="#/handbook">{tx('Voucher Resources')}</a></p>
     </article>
   )
 }

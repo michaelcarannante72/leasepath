@@ -53,20 +53,9 @@ export function PricingPage({ signedIn }) {
   return (
     <article className="lp-pricing">
       <p className="lp-kicker">{tx('Pricing')}</p>
-      <h1>{tx('Free guides, or Ruby on a monthly plan')}</h1>
-      <p className="lp-lede">{tx('Stay on the free kit, or upgrade when you want Ruby to hunt and draft inquiries for you.')}</p>
+      <h1>{tx('Ruby is the plan. Free tools stay open.')}</h1>
+      <p className="lp-lede">{tx('Start with Ruby when you want an AI apartment hunter on your side. The free kit stays available if you would rather search yourself.')}</p>
       <div className="lp-tier-grid">
-        <section className="lp-tier" aria-labelledby="free-plan-title">
-          <p className="lp-tier-label">{tx('Free')}</p>
-          <h2 id="free-plan-title">$0</h2>
-          <ul>
-            <li>{tx('NYC voucher guides and checklists')}</li>
-            <li>{tx('Rent-limit calculator')}</li>
-            <li>{tx('Listing, scam, and no-voucher checker')}</li>
-            <li>{tx('Resources for a self-serve search')}</li>
-          </ul>
-          <a className="lp-btn" href="#/handbook">{tx('Use the free kit')}</a>
-        </section>
         <section className="lp-tier lp-tier-paid" aria-labelledby="ruby-plan-title">
           <p className="lp-tier-label">{tx('Paid · Ruby')}</p>
           <h2 id="ruby-plan-title">{price}</h2>
@@ -78,17 +67,29 @@ export function PricingPage({ signedIn }) {
           </ul>
           {status?.subscribed ? (
             <div className="lp-hero-actions">
-              <a className="lp-btn lp-btn-ruby" href="#/ruby">{tx('Talk to Ruby')}</a>
-              <button type="button" className="lp-btn" onClick={openPortal} disabled={busy}>{tx('Manage billing')}</button>
+              <a className="lp-btn lp-btn-ruby" href="#/ruby">{tx('Meet Ruby')}</a>
+              <button type="button" className="lp-btn lp-btn-ghost" onClick={openPortal} disabled={busy}>{tx('Manage billing')}</button>
             </div>
           ) : (
             <button type="button" className="lp-btn lp-btn-ruby" onClick={startCheckout} disabled={busy}>
-              {signedIn ? tx('Upgrade to Ruby') : tx('Sign in to upgrade')}
+              {signedIn ? tx('Start with Ruby — $19/mo') : tx('Sign in to start with Ruby')}
             </button>
           )}
           {status?.preview ? <p className="lp-fine">{tx('Preview mode is on because Nuance Labs is not configured. You can still try the Ruby workspace and Approve queue.')}</p> : null}
         </section>
+        <section className="lp-tier" aria-labelledby="free-plan-title">
+          <p className="lp-tier-label">{tx('Free')}</p>
+          <h2 id="free-plan-title">$0</h2>
+          <ul>
+            <li>{tx('Self-serve guides and checklists')}</li>
+            <li>{tx('Rent-limit calculator')}</li>
+            <li>{tx('Listing and scam checker')}</li>
+            <li>{tx('Resources for a self-serve search')}</li>
+          </ul>
+          <a className="lp-btn lp-btn-ghost" href="#/tools">{tx('Use the free kit')}</a>
+        </section>
       </div>
+      <p className="lp-fine">{tx('Ruby is an AI assistant, not a person.')}</p>
       {error ? <p className="form-error" role="alert">{error}</p> : null}
     </article>
   )

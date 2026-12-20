@@ -21,9 +21,7 @@ test('Ruby intro: dialog semantics, Esc/backdrop dismiss, Talk and Maybe later, 
   assert.match(intro, /event\.key === 'Escape'/)
   assert.match(intro, /event\.target === event\.currentTarget/)
   assert.match(intro, /FOCUSABLE/)
-  assert.match(i18n, /Resource Navigator/)
-  assert.match(i18n, /voucher specialist/)
-  assert.match(i18n, /shelter, SRO, HRA bureaucracy/)
+  assert.match(i18n, /AI apartment hunter/)
   assert.match(i18n, /Dominican woman in her 40s/)
 })
 
@@ -36,7 +34,7 @@ test('Ruby intro stays opt-in: no auto popup, and Talk to Ruby opens the workspa
   assert.match(app, /const landlordRoute = route\.name === 'list-unit' \|\| route\.name === 'listings-admin'/)
   assert.match(app, /<RubyIntro open=\{rubyIntroShown\}/)
   assert.match(app, /<ConsentBar [^>]*onSettled=\{\(\) => setConsentDone\(true\)\}/)
-  assert.match(read('src/i18n.js'), /Welcome to LeasePath\. Let's get you into an apartment\./)
+  assert.match(read('src/i18n.js'), /Welcome to LeasePath\. Let's find you an apartment\./)
   assert.match(app, /welcomeMessage\(|ruby\.welcome/)
 })
 

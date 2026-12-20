@@ -24,14 +24,14 @@ export function Header({ canInstall, onInstall, planCurrent, session, signingIn,
         <img className="brand-mark" src="/favicon.svg" alt="" width="36" height="36" />
         <span className="brand-name" aria-hidden="true">{tx("Lease")}<span>{tx("Path")}</span></span>
       </a>
-      {!LEASEBOT_ONLY && <p className="topbar-note">{tx('Free guides · Paid Ruby')}</p>}
+      {!LEASEBOT_ONLY && <p className="topbar-note">{tx('Ruby · $19/mo')}</p>}
       {onNav && !LEASEBOT_ONLY && (
         <nav className="topnav" aria-label={t("nav.main")}>
           {NAV_TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
-              className={navActive === tab.id ? 'is-active' : ''}
+              className={`${navActive === tab.id ? 'is-active' : ''}${tab.id === 'assistant' ? ' is-ruby' : ''}`}
               aria-current={navActive === tab.id ? 'page' : undefined}
               onClick={() => onNav(tab.id)}
             >
@@ -63,7 +63,7 @@ export function Header({ canInstall, onInstall, planCurrent, session, signingIn,
           </button>
         )}
         {!LEASEBOT_ONLY && (
-        <a className="plan-pill" href="#/plan" aria-label={tx("My voucher")} aria-current={planCurrent ? 'page' : undefined}>
+        <a className="plan-pill" href="#/ruby" aria-label={tx("My search")} aria-current={planCurrent ? 'page' : undefined}>
           <span className="plan-mark" aria-hidden="true"><Icon name="heart" size={15} /></span>
           <span className="plan-pill-label" aria-hidden="true">{t("nav.plan")}</span>
           <Icon name="chevron" size={16} />

@@ -208,7 +208,7 @@ export function RubyWorkspace() {
       <header className="lp-ruby-head">
         <div>
           <p className="lp-kicker">{tx('Paid · Ruby')}</p>
-          <h1>{tx('Talk to Ruby')}</h1>
+          <h1>{tx('Meet Ruby')}</h1>
           <p className="lp-lede">{tx('Ruby is an AI apartment hunter, not a person. She searches by dollar limit and bedroom size, then waits for your Approve tap.')}</p>
         </div>
         <p className="lp-minutes" aria-live="polite">{formatMinutes(remaining)} {tx('left this month')}</p>

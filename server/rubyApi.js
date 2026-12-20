@@ -259,8 +259,8 @@ export async function handleRubyApi({
 
   if (pathname === '/api/ruby/inquiries' && method === 'POST') {
     if (!id) return json(401, { error: 'sign_in_required', message: 'Sign in to queue an inquiry.' }, auth.cookies)
-    if (prefsContainProgram(body) && !body.nameProgram) {
-      return json(400, { error: 'program', message: 'LeasePath does not store a voucher program name.' }, auth.cookies)
+    if (prefsContainProgram(body)) {
+      return json(400, { error: 'program', message: 'LeasePath does not store a program name.' }, auth.cookies)
     }
     const state = await store.read(id)
     let draft
@@ -272,8 +272,6 @@ export async function handleRubyApi({
         askingRent: body.askingRent,
         dollarLimit: body.dollarLimit || state.dollarLimit,
         note: body.note,
-        nameProgram: Boolean(body.nameProgram),
-        programName: body.nameProgram ? body.programName : '',
       })
     } catch {
       return json(400, { error: 'copy', message: 'That draft could not be written.' }, auth.cookies)

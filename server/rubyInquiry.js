@@ -9,8 +9,6 @@ export function draftInquiry({
   askingRent = '',
   dollarLimit = '',
   note = '',
-  nameProgram = false,
-  programName = '',
 }) {
   const title = String(listingTitle || 'this apartment').trim().slice(0, 160)
   const lines = [
@@ -24,11 +22,7 @@ export function draftInquiry({
   if (bedrooms) lines.push(`Bedroom size: ${bedrooms}`)
   if (askingRent) lines.push(`Asking rent: $${String(askingRent).replace(/[^\d]/g, '')}`)
   if (dollarLimit) lines.push(`The renter is shopping with a monthly rent limit of $${String(dollarLimit).replace(/[^\d]/g, '')}.`)
-  if (nameProgram && programName) {
-    lines.push(`The renter asked me to name their voucher program in this message: ${String(programName).slice(0, 40)}.`)
-  } else {
-    lines.push('The renter can share voucher paperwork with you directly if you need it.')
-  }
+  lines.push('The renter can share any extra paperwork with you directly if you need it.')
   if (note) lines.push('', String(note).slice(0, 400))
   lines.push(
     '',

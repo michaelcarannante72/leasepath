@@ -59,7 +59,7 @@ test('skip link, landmarks, and labeled controls are in the source', () => {
   assert.match(app, /href="#main-content"/)
   assert.match(app, /id="main-content"/)
   const header = read('src/components/Header.jsx')
-  assert.match(header, /aria-label="My voucher"/)
+  assert.match(header, /aria-label="My search"/)
   assert.match(header, /aria-label="LeasePath home"/)
   assert.match(header, /aria-label=\{t\("nav\.main"\)\}|aria-label="Main"/)
   const dock = read('src/components/Dock.jsx')

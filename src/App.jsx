@@ -355,6 +355,24 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    const rubyRoute = route.name === 'home' || route.name === 'ruby' || route.name === 'pricing' || route.name === 'approve'
+    const title = rubyRoute
+      ? 'Ruby — AI Apartment Hunter ($19/mo)'
+      : 'LeasePath'
+    const description = rubyRoute
+      ? 'Ruby is an AI apartment hunter for NYC renters. $19/month for 30 live minutes. She searches by budget and bedroom count. You tap Approve before any landlord inquiry goes out.'
+      : 'LeasePath helps NYC renters search for an apartment.'
+    document.title = title
+    const setMeta = (selector, value) => {
+      const node = document.querySelector(selector)
+      if (node) node.setAttribute('content', value)
+    }
+    setMeta('meta[name="description"]', description)
+    setMeta('meta[property="og:title"]', title)
+    setMeta('meta[property="og:description"]', description)
+  }, [route.name])
+
+  useEffect(() => {
     let cancel = false
     fetch('/api/guide', { credentials: 'same-origin' })
       .then((response) => response.json())
@@ -469,7 +487,8 @@ export default function App() {
     markRubyIntroSeen()
     setRubyIntroOpen(false)
     setAssistantListingId(null)
-    setAssistantOpen(true)
+    setAssistantOpen(false)
+    window.location.hash = '#/ruby'
   }, [markRubyIntroSeen])
   const go = (hash) => {
     if (`#${window.location.hash.replace(/^#/, '')}` === hash || (hash === '#/' && !window.location.hash)) {
@@ -825,7 +844,7 @@ export default function App() {
         onNav={navSelect}
         canInstall={canInstall}
         onInstall={() => promptInstall()}
-        planCurrent={route.name === 'plan'}
+        planCurrent={route.name === 'ruby'}
         session={session}
         signingIn={signingIn}
         signInError={signInError}
@@ -934,7 +953,7 @@ export default function App() {
         )}
         {route.name === 'info' && <InfoPage page={infoPage} />}
         </div>
-        <Footer compact={route.name === 'home' || route.name === 'search'} />
+        <Footer compact={route.name === 'search'} />
         </Suspense>
       </main>
       <ConsentBar onChange={setAnalyticsConsent} onSettled={() => setConsentDone(true)} />

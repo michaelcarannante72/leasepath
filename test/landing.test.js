@@ -114,14 +114,14 @@ test('Ruby sits in the center of the dock and the middle of the header nav, from
   const i = NAV_TABS.findIndex((tab) => tab.id === 'assistant')
   assert.equal(NAV_TABS[i].label, 'Ruby')
   assert.equal(NAV_TABS[i].center, true)
-  assert.equal(i, 3, 'header nav: three tabs before Ruby, two after')
+  assert.equal(i, 1, 'header nav: Ruby sits right after Home')
   // Phone dock: five items max, Ruby exactly in the middle (two equal columns on each side).
   const { DOCK_TABS } = await import('../src/navTabs.js')
   assert.equal(DOCK_TABS.length, 5)
   assert.equal(DOCK_TABS[2].id, 'assistant')
   assert.ok(DOCK_TABS.every(Boolean), 'every dock id is a real nav tab')
   const dropped = NAV_TABS.filter((tab) => !DOCK_TABS.includes(tab)).map((tab) => tab.id)
-  assert.deepEqual(dropped, ['blog'])
+  assert.deepEqual(dropped, ['plan'])
   const footer = readFileSync(new URL('../src/components/Footer.jsx', import.meta.url), 'utf8')
   assert.match(footer, /<a href="#\/blog">/, 'Blog stays reachable on phones from the footer')
   assert.match(footer, /<a href="#\/install">/, 'Install stays reachable on phones from the footer')
@@ -158,16 +158,16 @@ test('Ruby opens the chat with Michael\'s exact welcome, in paragraphs, plus Yes
   const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8')
   const i18n = readFileSync(new URL('../src/i18n.js', import.meta.url), 'utf8')
   const expected = [
-    "Hi, I'm Ruby. I'm designed to assist you in your housing search and help you navigate the complex and fiercely competitive NYC rental market.",
-    'I help you stay focused on finding that apartment with a housing voucher.',
-    'I know it can be difficult, even exhausting, to search for an apartment with a voucher.',
-    "From here on out, you don't have to do it alone. I will walk you through every step: from homeless to shelter, to SRO, to navigating the complexities of HRA's bureaucracy. I'll help you keep track of your documents and deadlines for your landlord, broker and caseworker.",
-    "Welcome to LeasePath. Let's get you into an apartment.",
-    'Have you been given a shopping letter yet by your caseworker?',
+    "Hi, I'm Ruby. I'm an AI apartment hunter from LeasePath, not a person.",
+    'I help busy NYC renters hunt for an apartment without spending nights and weekends chasing listings.',
+    'Tell me your monthly dollar limit and bedroom count. I search listings that fit, then draft a landlord or broker note.',
+    'Nothing goes out until you tap Approve.',
+    "Welcome to LeasePath. Let's find you an apartment.",
+    'What monthly rent limit and bedroom size should I hunt with?',
   ].join('\n\n')
   assert.match(app, /welcomeMessage\(/)
   assert.match(app, /i18nT\(lang, 'ruby\.welcome'\)/)
-  assert.ok(i18n.includes("Hi, I'm Ruby. I'm designed to assist you in your housing search"), 'WELCOME content found')
+  assert.ok(i18n.includes("Hi, I'm Ruby. I'm an AI apartment hunter from LeasePath, not a person."), 'WELCOME content found')
   // Prefer the live EN table so escaped newlines stay exact.
   const { EN } = await import('../src/i18n.js')
   assert.equal(EN['ruby.welcome'], expected)

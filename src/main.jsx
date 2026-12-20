@@ -3,6 +3,7 @@ import { LanguageProvider } from './components/LanguageProvider.jsx'
 import { createRoot } from 'react-dom/client'
 import './install.js'
 import './index.css'
+import './ruby.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

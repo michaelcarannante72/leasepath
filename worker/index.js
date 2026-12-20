@@ -1,4 +1,9 @@
 import { handleApi } from '../server/api.js'
+import { handleRubyApi, isRubyPath } from '../server/rubyApi.js'
+import { createMemoryRubyStore } from '../server/rubyStore.js'
+import { durableRubyStore, RubyBook } from './rubyBook.js'
+
+const fallbackRubyStore = createMemoryRubyStore()
 import { policyHtml, policySlug } from '../server/policyPages.js'
 import { searchHtmlForPath, parseSearchPath } from '../server/searchPages.js'
 import { AccountBook, durableAccounts } from './accountBook.js'
@@ -12,7 +17,7 @@ import { comingSoonHtml, isApiPath, isAssetPath, PAUSED_ROBOTS, PAUSED_SITEMAP, 
 import { MAX_PHOTOS_TOTAL_BYTES } from '../src/data/listingForm.js'
 import { LEASEBOT_ONLY, leasebotSitemapXml } from '../src/features.js'
 
-export { UsageMeter, AccountBook }
+export { UsageMeter, AccountBook, RubyBook }
 
 function requestOrigin(url) {
   return new URL(url).origin
@@ -61,7 +66,7 @@ function badRequest(status) {
 }
 
 // Clean shareable paths for hash-routed app pages. Each one 301s to the app route.
-const SHARE_PAGES = ['after-you-find', 'steps', 'resources', 'plan', 'blog', 'list-unit', 'listings-admin', 'edit-listing', 'voucher-ready', 'sponsor', 'listing-check', 'docs-tracker', 'guides', 'partners', 'rent-share', 'rent-calculator', 'roadmap', 'shelter-roadmap', 'after-movein', 'tenant-rights', 'utility-help', 'heap', 'viewing-checklist', 'viewing', 'waitlist', 'waitlist-tracker', 'youth', 'youth-lgbtq', 'install', 'share', 'install-and-share', 'caseworker-pack', 'inspection-prep', 'scam-alerts', 'moving-help', 'know-your-rights', 'landlord-welcome', 'match-alerts', 'income-check', 'income-prescreen', 'borough-guides', 'leasebot']
+const SHARE_PAGES = ['after-you-find', 'steps', 'resources', 'plan', 'blog', 'list-unit', 'listings-admin', 'edit-listing', 'voucher-ready', 'sponsor', 'listing-check', 'docs-tracker', 'guides', 'partners', 'rent-share', 'rent-calculator', 'roadmap', 'shelter-roadmap', 'after-movein', 'tenant-rights', 'utility-help', 'heap', 'viewing-checklist', 'viewing', 'waitlist', 'waitlist-tracker', 'youth', 'youth-lgbtq', 'install', 'share', 'install-and-share', 'caseworker-pack', 'inspection-prep', 'scam-alerts', 'moving-help', 'know-your-rights', 'landlord-welcome', 'match-alerts', 'income-check', 'income-prescreen', 'borough-guides', 'leasebot', 'pricing', 'ruby', 'approve', 'tools', 'handbook']
 export const SHARE_PATHS = Object.fromEntries(
   SHARE_PAGES.flatMap((page) => [[`/${page}`, `/#/${page}`], [`/${page}/`, `/#/${page}`]]),
 )
@@ -154,6 +159,7 @@ async function route(request, env) {
   }
 
   let body = {}
+  let rawBody = ''
   if (request.method === 'POST' || request.method === 'PUT') {
     // Content-Length can be missing or wrong, so the size is checked on what was actually read.
     const limit = url.pathname.startsWith('/api/listings') ? MAX_BODY : CHAT_MAX_BODY
@@ -165,13 +171,41 @@ async function route(request, env) {
       return badRequest(400)
     }
     if (text.length > limit) return badRequest(413)
-    if (text) {
+    rawBody = text
+    if (text && url.pathname !== '/api/billing/webhook') {
       try {
         body = JSON.parse(text)
       } catch {
         return badRequest(400)
       }
     }
+  }
+
+  if (isRubyPath(url.pathname)) {
+    const rubyStore = env.RUBY_BOOK ? durableRubyStore(env.RUBY_BOOK) : fallbackRubyStore
+    const rateLimit = url.pathname === '/api/ruby/session-token' && request.method === 'POST'
+      ? () => checkRateLimitKey(env.RUBY_LIMITER, `ruby:${networkKey(request.headers.get('cf-connecting-ip') || '')}`)
+      : null
+    return jsonResponse(await handleRubyApi({
+      method: request.method,
+      pathname: url.pathname,
+      body,
+      rawBody,
+      cookieHeader: request.headers.get('cookie') || '',
+      origin: request.headers.get('origin') || '',
+      requestOrigin: requestOrigin(request.url),
+      ip: request.headers.get('cf-connecting-ip') || '',
+      secret: env.LEASEPATH_AUTH_SECRET || '',
+      googleClientId: env.GOOGLE_CLIENT_ID || '',
+      usage: env.USAGE_METER ? durableUsage(env.USAGE_METER) : null,
+      accounts: env.ACCOUNT_BOOK ? durableAccounts(env.ACCOUNT_BOOK) : null,
+      secure: url.protocol === 'https:',
+      env,
+      store: rubyStore,
+      listingsKv: env.LISTINGS_KV || null,
+      signatureHeader: request.headers.get('stripe-signature') || '',
+      rateLimit,
+    }))
   }
 
   if (url.pathname === '/api/waitlist') {

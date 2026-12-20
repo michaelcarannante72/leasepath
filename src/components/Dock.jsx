@@ -17,7 +17,7 @@ export function Dock({ active, onSelect }) {
           <span className="dock-icon">
             <Icon name={tab.icon} size={tab.center ? 22 : 18} />
           </span>
-          <span className="dock-label">{t(`nav.${tab.id === "assistant" ? "ruby" : tab.id === "plan" ? "plan" : tab.id}`)}</span>
+          <span className="dock-label">{t(`nav.${tab.id === 'assistant' ? 'ruby' : tab.id}`)}</span>
         </button>
       ))}
     </nav>

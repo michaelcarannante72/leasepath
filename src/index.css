@@ -101,7 +101,7 @@ main.stage:focus-visible { outline: 3px solid #e7c56a; outline-offset: -3px; }
   justify-content: space-between;
   gap: 16px;
   min-height: 72px;
-  padding: 12px max(18px, calc((100vw - 1120px) / 2));
+  padding: 12px max(18px, calc((100vw - 1360px) / 2));
   border-bottom: 1px solid var(--line);
   background: rgba(244, 247, 251, 0.94);
   backdrop-filter: blur(12px);
@@ -302,7 +302,7 @@ main.stage:focus-visible { outline: 3px solid #e7c56a; outline-offset: -3px; }
 }
 
 .stage {
-  width: min(1120px, calc(100% - 28px));
+  width: min(1360px, calc(100% - 28px));
   min-height: 0;
   margin: 0 auto;
   padding: 16px 0;
@@ -2928,7 +2928,7 @@ body { background: var(--bg); color: var(--navy); font-size: var(--fs-body); lin
   .topbar-actions { margin-left: auto; }
 }
 @media (min-width: 1024px) {
-  .topbar { min-height: 68px; padding: var(--s1) max(var(--s3), calc((100vw - 1160px) / 2)); }
+  .topbar { min-height: 68px; padding: var(--s1) max(var(--s3), calc((100vw - 1360px) / 2)); }
   .topnav button { min-height: var(--tap); border-radius: var(--r-pill); font-weight: 600; }
 }
 

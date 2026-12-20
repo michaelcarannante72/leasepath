@@ -13,7 +13,7 @@ export const SHOW_SAMPLE_LISTINGS = false
  *
  * Flip this to false to restore the full site in nav, dock, home, and sitemap.
  */
-export const LEASEBOT_ONLY = true
+export const LEASEBOT_ONLY = false
 
 /** Paths listed on the live /sitemap.xml while LEASEBOT_ONLY is on. */
 export const LEASEBOT_SITEMAP_PATHS = [

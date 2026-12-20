@@ -184,8 +184,8 @@ export function AssistantSheet({
         <header className="sheet-head">
           <div>
             <p className="eyebrow">{tx("Resource Navigator")}</p>
-            <h2 id="assistant-title">{tx("Ask Ruby")}</h2>
-            <p className="sheet-sub">{tx("Short, straight answers on vouchers. Ruby is an AI assistant. Not affiliated with HRA, NYCHA, or any government agency.")}</p>
+            <h2 id="assistant-title">{tx("Voucher help")}</h2>
+            <p className="sheet-sub">{tx("Short, straight answers for the separate voucher resources. Ruby is an AI assistant. Not affiliated with HRA, NYCHA, or any government agency.")}</p>
           </div>
           <button ref={closeButton} type="button" className="icon-button" aria-label={tx("Close Ruby")} onClick={onClose}>
             <Icon name="close" size={18} />

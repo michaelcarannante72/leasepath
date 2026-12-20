@@ -10,7 +10,13 @@
   // The coming-soon switch (worker/pause.js). "on" — or any value that is not one of
   // 0/false/off/no/live/open — serves the placeholder and refuses the API. To bring the
   // site back, set this to "0" and redeploy; nothing else needs to change.
-  "vars": { "SITE_PAUSED": "0" },
+  "vars": {
+    "SITE_PAUSED": "0",
+    "RUBY_PRICE_LABEL": "$19/month",
+    "RUBY_MINUTES_PER_MONTH": "30",
+    "RUBY_SEND_MODE": "test",
+    "RUBY_FROM_EMAIL": "ruby@leasepath.app"
+  },
   "assets": {
     "directory": "./dist",
     // Named so worker/index.js can hand a request straight back to the built file.
@@ -24,7 +30,7 @@
     "not_found_handling": "404-page",
     // "/" is here only for the coming-soon switch (worker/pause.js). With the site live the
     // Worker hands "/" straight to the built app shell, so this costs one hop and nothing else.
-    "run_worker_first": ["/", "/robots.txt", "/sitemap.xml", "/api/*", "/privacy", "/privacy/", "/terms", "/terms/", "/after-you-find", "/after-you-find/", "/steps", "/steps/", "/resources", "/resources/", "/plan", "/plan/", "/blog", "/blog/", "/search", "/search/*", "/list-unit", "/list-unit/", "/listings-admin", "/listings-admin/", "/edit-listing", "/edit-listing/", "/voucher-ready", "/voucher-ready/", "/sponsor", "/sponsor/", "/listing-check", "/listing-check/", "/docs-tracker", "/docs-tracker/", "/guides", "/guides/", "/partners", "/partners/", "/rent-share", "/rent-share/", "/rent-calculator", "/rent-calculator/", "/roadmap", "/roadmap/", "/shelter-roadmap", "/shelter-roadmap/", "/after-movein", "/after-movein/", "/tenant-rights", "/tenant-rights/", "/utility-help", "/utility-help/", "/heap", "/heap/", "/viewing-checklist", "/viewing-checklist/", "/viewing", "/viewing/", "/waitlist", "/waitlist/", "/waitlist-tracker", "/waitlist-tracker/", "/youth", "/youth/", "/youth-lgbtq", "/youth-lgbtq/", "/install", "/install/", "/share", "/share/", "/install-and-share", "/install-and-share/", "/caseworker-pack", "/caseworker-pack/", "/inspection-prep", "/inspection-prep/", "/scam-alerts", "/scam-alerts/", "/moving-help", "/moving-help/", "/know-your-rights", "/know-your-rights/", "/landlord-welcome", "/landlord-welcome/", "/match-alerts", "/match-alerts/", "/income-check", "/income-check/", "/income-prescreen", "/income-prescreen/", "/borough-guides", "/borough-guides/", "/leasebot", "/leasebot/"]
+    "run_worker_first": ["/", "/robots.txt", "/sitemap.xml", "/api/*", "/privacy", "/privacy/", "/terms", "/terms/", "/search", "/search/*", "/after-you-find", "/after-you-find/", "/steps", "/steps/", "/resources", "/resources/", "/plan", "/plan/", "/blog", "/blog/", "/list-unit", "/list-unit/", "/listings-admin", "/listings-admin/", "/edit-listing", "/edit-listing/", "/voucher-ready", "/voucher-ready/", "/sponsor", "/sponsor/", "/listing-check", "/listing-check/", "/docs-tracker", "/docs-tracker/", "/guides", "/guides/", "/partners", "/partners/", "/rent-share", "/rent-share/", "/rent-calculator", "/rent-calculator/", "/roadmap", "/roadmap/", "/shelter-roadmap", "/shelter-roadmap/", "/after-movein", "/after-movein/", "/tenant-rights", "/tenant-rights/", "/utility-help", "/utility-help/", "/heap", "/heap/", "/viewing-checklist", "/viewing-checklist/", "/viewing", "/viewing/", "/waitlist", "/waitlist/", "/waitlist-tracker", "/waitlist-tracker/", "/youth", "/youth/", "/youth-lgbtq", "/youth-lgbtq/", "/install", "/install/", "/share", "/share/", "/install-and-share", "/install-and-share/", "/caseworker-pack", "/caseworker-pack/", "/inspection-prep", "/inspection-prep/", "/scam-alerts", "/scam-alerts/", "/moving-help", "/moving-help/", "/know-your-rights", "/know-your-rights/", "/landlord-welcome", "/landlord-welcome/", "/match-alerts", "/match-alerts/", "/income-check", "/income-check/", "/income-prescreen", "/income-prescreen/", "/borough-guides", "/borough-guides/", "/leasebot", "/leasebot/", "/pricing", "/ruby", "/approve", "/tools", "/handbook", "/handbook/"]
   },
   "routes": [
     { "pattern": "leasepath.app", "custom_domain": true },
@@ -33,7 +39,8 @@
   "durable_objects": {
     "bindings": [
       { "name": "USAGE_METER", "class_name": "UsageMeter" },
-      { "name": "ACCOUNT_BOOK", "class_name": "AccountBook" }
+      { "name": "ACCOUNT_BOOK", "class_name": "AccountBook" },
+      { "name": "RUBY_BOOK", "class_name": "RubyBook" }
     ]
   },
   // Per-IP limit for Ruby's chat (POST /api/guide), checked in worker/chatGuard.js before Turnstile and the model.
@@ -49,7 +56,8 @@
     { "name": "CHAT_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } },
     { "name": "LISTINGS_LIMITER", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
     // Per-IP limit for the Leasebot waitlist (POST /api/waitlist).
-    { "name": "WAITLIST_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } }
+    { "name": "WAITLIST_LIMITER", "namespace_id": "1003", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RUBY_LIMITER", "namespace_id": "1004", "simple": { "limit": 8, "period": 60 } }
   ],
   // Leasebot waitlist (email, language, timestamp only). See DEPLOY-NOTES-waitlist.md.
   // Created Nov 23, 2026. If the binding is missing, POST /api/waitlist answers 503 and the page falls back to the email link.
@@ -63,7 +71,8 @@
   ],
   "migrations": [
     { "tag": "v1-usage-meter", "new_sqlite_classes": ["UsageMeter"] },
-    { "tag": "v2-account-book", "new_sqlite_classes": ["AccountBook"] }
+    { "tag": "v2-account-book", "new_sqlite_classes": ["AccountBook"] },
+    { "tag": "v3-ruby-book", "new_sqlite_classes": ["RubyBook"] }
   ],
   "observability": {
     "enabled": true,

@@ -125,6 +125,6 @@ test('AssistantSheet has a mic button, Resource Navigator label, and typed fallb
 
 test('Permissions-Policy allows same-origin mic for voice and keeps camera off; _headers stays in sync', () => {
   assert.match(SECURITY_HEADERS['permissions-policy'], /microphone=\(self\)/)
-  assert.match(SECURITY_HEADERS['permissions-policy'], /camera=\(\)/)
+  assert.match(SECURITY_HEADERS['permissions-policy'], /camera=\(self\)/)
   assert.equal(readFileSync(new URL('../public/_headers', import.meta.url), 'utf8'), headersFile())
 })

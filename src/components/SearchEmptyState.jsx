@@ -1,7 +1,5 @@
 import { tx } from '../i18nAuto.js'
 import { searchPagesForFilters } from '../data/voucherSearches.js'
-import { LandlordPitch } from './LandlordPitch.jsx'
-
 function money(value) {
   return `$${Number(value).toLocaleString('en-US')}`
 }
@@ -42,8 +40,6 @@ export function SearchEmptyState({ filters }) {
           <p className="popular-searches-more"><a href="/search">{tx("See all popular voucher searches")}</a></p>
         </>
       )}
-
-      <LandlordPitch compact headingId="search-empty-pitch-heading" />
     </section>
   )
 }

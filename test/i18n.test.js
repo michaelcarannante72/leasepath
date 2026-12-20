@@ -8,7 +8,7 @@ describe('i18n', () => {
     assert.equal(t('es', 'nav.resources'), 'Recursos')
     assert.equal(t('es', 'nav.ruby'), 'Ruby')
     assert.equal(t('es', 'resources.title').includes('Recursos de NYC'), true)
-    assert.equal(t('es', 'ruby.intro.eyebrow'), 'Navegadora de Recursos')
+    assert.equal(t('es', 'ruby.intro.eyebrow'), 'Cazadora de apartamentos con IA')
     assert.match(t('es', 'ruby.welcome'), /Hola, soy Ruby/)
   })
 

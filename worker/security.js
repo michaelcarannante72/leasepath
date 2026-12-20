@@ -7,6 +7,7 @@ export const CSP_DIRECTIVES = {
   'script-src': ["'self'", 'https://www.googletagmanager.com', 'https://*.googletagmanager.com', 'https://accounts.google.com/gsi/client', TURNSTILE_ORIGIN],
   'style-src': ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/style'],
   'img-src': ["'self'", 'data:', 'blob:', 'https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.googleusercontent.com'],
+  'media-src': ["'self'", 'blob:', 'mediastream:'],
   'font-src': ["'self'"],
   'connect-src': [
     "'self'",
@@ -17,6 +18,11 @@ export const CSP_DIRECTIVES = {
     'https://*.analytics.google.com',
     'https://accounts.google.com/gsi/',
     TURNSTILE_ORIGIN,
+    'https://api.nuancelabs.ai',
+    'https://*.nuancelabs.ai',
+    'https://*.livekit.cloud',
+    'wss://*.livekit.cloud',
+    'https://*.livekit.cloud:*',
   ],
   'frame-src': ['https://accounts.google.com/gsi/', TURNSTILE_ORIGIN, 'https://www.googletagmanager.com'],
   'worker-src': ["'self'"],
@@ -38,7 +44,7 @@ export const SECURITY_HEADERS = {
   'x-frame-options': 'DENY',
   'cross-origin-opener-policy': 'same-origin-allow-popups',
   'permissions-policy':
-    'geolocation=(self), camera=(), microphone=(self), payment=(), usb=(), bluetooth=(), serial=(), hid=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), browsing-topics=()',
+    'geolocation=(self), camera=(self), microphone=(self), payment=(), usb=(), bluetooth=(), serial=(), hid=(), magnetometer=(), gyroscope=(), accelerometer=(), display-capture=(), browsing-topics=()',
 }
 
 export function headersFile() {

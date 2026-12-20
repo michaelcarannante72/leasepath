@@ -122,7 +122,7 @@ test('security headers: CSP covers what the app loads and blocks framing', () =>
   assert.match(SECURITY_HEADERS['strict-transport-security'], /max-age=31536000/)
   assert.equal(SECURITY_HEADERS['x-frame-options'], 'DENY')
   assert.equal(SECURITY_HEADERS['referrer-policy'], 'strict-origin-when-cross-origin')
-  assert.match(SECURITY_HEADERS['permissions-policy'], /camera=\(\)/)
+  assert.match(SECURITY_HEADERS['permissions-policy'], /camera=\(self\)/)
   assert.match(SECURITY_HEADERS['permissions-policy'], /microphone=\(self\)/)
 })
 

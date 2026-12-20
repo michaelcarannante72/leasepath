@@ -8,8 +8,8 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
 
 const WORDING = [
   ['Your monthly rent limit', 'Tu límite de renta mensual'],
-  ['Type the amount from your shopping letter or voucher paperwork. Not sure? Ask your case manager or housing specialist.', 'Escribe la cantidad de tu carta de búsqueda o de los papeles de tu vale. ¿No estás seguro? Pregúntale a tu administrador de caso o especialista de vivienda.'],
-  ['Use the amount on your shopping letter, or ask your case manager.', 'Usa la cantidad de tu carta de búsqueda, o pregúntale a tu administrador de caso.'],
+  ['Type the amount from your shopping letter or voucher paperwork. Not sure? Ask your case manager or housing specialist.', 'Escribe la cantidad de tu carta de búsqueda o de los papeles de tu vale. ¿No estás seguro? Pregúntale a tu trabajador de caso o especialista de vivienda.'],
+  ['Use the amount on your shopping letter, or ask your case manager.', 'Usa la cantidad de tu carta de búsqueda, o pregúntale a tu trabajador de caso.'],
   ['May fit your limit', 'Puede estar dentro de tu límite'],
   ['Likely over your limit', 'Probablemente supera tu límite'],
 ]

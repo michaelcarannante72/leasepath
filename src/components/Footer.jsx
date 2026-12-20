@@ -9,7 +9,7 @@ function AnalyticsChoiceLink() {
   return <button type="button" className="text-button footer-analytics" onClick={() => window.dispatchEvent(new Event(OPEN_ANALYTICS_CHOICE))}>{tx("Analytics choice")}</button>
 }
 
-const COMPACT_SLUGS = ['help', 'privacy', 'terms', 'submit-listings']
+const COMPACT_SLUGS = ['help', 'privacy', 'terms']
 const LEGAL_SLUGS = ['privacy', 'terms', 'cookies']
 
 function pageHref(slug) {
@@ -71,9 +71,8 @@ export function Footer({ compact = false }) {
             ) : null
           })}
           <a href="#/blog">{tx("Blog")}</a>
-          <a href="#/leasebot">{tx("See Leasebot")}</a>
+          <a href="#/pricing">{tx("Pricing")}</a>
           <a href="#/install">{tx("Install the app")}</a>
-          <a href="#/sponsor">{tx("Sponsor LeasePath")}</a>
           <AnalyticsChoiceLink />
         </nav>
         <NotAffiliated />
@@ -89,7 +88,7 @@ export function Footer({ compact = false }) {
           <section key={group}>
             <h2>{group}</h2>
             <ul>
-              {SITE_PAGES.filter((page) => page.group === group).map((page) => (
+              {SITE_PAGES.filter((page) => page.group === group && page.slug !== 'submit-listings').map((page) => (
                 <li key={page.slug}>
                   <a href={pageHref(page.slug)}>{page.title}</a>
                 </li>

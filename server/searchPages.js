@@ -143,10 +143,10 @@ export function searchPageHtml(page) {
       </div>
     </section>
 
-    <section class="card" aria-labelledby="list-heading">
-      <h2 id="list-heading">Place your apartment on LeasePath and reach voucher-ready tenants.</h2>
-      <p>Developers, realtors, brokers, and property managers can list a unit for free. LeasePath is a new startup — we will not promise big traffic. You can edit or take a listing down anytime with a private link. For many voucher programs, the city or housing agency pays its share of the rent directly to the owner after the unit and the lease are approved. That payment is between you and the agency; LeasePath cannot guarantee it.</p>
-      <p><a class="button" href="/#/list-unit">List a unit for free</a></p>
+    <section class="card" aria-labelledby="ruby-heading">
+      <h2 id="ruby-heading">Need a hand with the hunt?</h2>
+      <p>Free guides stay open. Paid Ruby can search by dollar limit and bedroom size, then draft an inquiry you approve.</p>
+      <p><a class="button" href="/#/ruby">Talk to Ruby</a></p>
     </section>
 
     <section aria-labelledby="lottery-heading">

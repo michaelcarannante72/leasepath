@@ -1,13 +1,13 @@
-/** One list for the mobile dock and the desktop header nav. Ruby sits in the middle: three tabs before her, two after (the dock widens those two so she is centered). */
+/** One list for the mobile dock and the desktop header nav. Ruby sits in the middle. */
 export const NAV_TABS = [
-  { id: 'search', label: 'Search', icon: 'search' },
-  { id: 'steps', label: 'Steps', icon: 'steps' },
-  { id: 'resources', label: 'Resources', icon: 'heart' },
+  { id: 'home', label: 'Home', icon: 'search' },
+  { id: 'handbook', label: 'Guides', icon: 'steps' },
+  { id: 'tools', label: 'Tools', icon: 'heart' },
   { id: 'assistant', label: 'Ruby', icon: 'spark', center: true },
-  { id: 'blog', label: 'Blog', icon: 'blog' },
+  { id: 'pricing', label: 'Pricing', icon: 'card' },
   { id: 'plan', label: 'My voucher', icon: 'card' },
 ]
 
-/** The phone dock holds five: two tabs, Ruby in the center, two tabs. Blog moves to the header menu on phones (still in the desktop header nav). */
-export const DOCK_IDS = ['search', 'steps', 'assistant', 'resources', 'plan']
+/** The phone dock holds five: two tabs, Ruby in the center, two tabs. */
+export const DOCK_IDS = ['home', 'handbook', 'assistant', 'tools', 'pricing']
 export const DOCK_TABS = DOCK_IDS.map((id) => NAV_TABS.find((tab) => tab.id === id))

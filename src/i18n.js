@@ -13,6 +13,10 @@ const EN = {
   'nav.ruby': 'Ruby',
   'nav.blog': 'Blog',
   'nav.plan': 'My voucher',
+  'nav.home': 'Home',
+  'nav.handbook': 'Guides',
+  'nav.tools': 'Tools',
+  'nav.pricing': 'Pricing',
   'nav.main': 'Main',
   'nav.primary': 'Primary',
   'install.long': 'Install app',
@@ -103,7 +107,11 @@ const ES = {
   'nav.resources': 'Recursos',
   'nav.ruby': 'Ruby',
   'nav.blog': 'Blog',
-  'nav.plan': 'Mi cupón',
+  'nav.plan': 'Mi vale',
+  'nav.home': 'Inicio',
+  'nav.handbook': 'Guías',
+  'nav.tools': 'Herramientas',
+  'nav.pricing': 'Precios',
   'nav.main': 'Principal',
   'nav.primary': 'Principal',
   'install.long': 'Instalar app',
@@ -118,7 +126,7 @@ const ES = {
 
   'hero.eyebrow': 'Búsqueda de vivienda en NYC',
   'hero.title': 'Apartamentos en NYC que aceptan HASA, CityFHEPS y Section 8.',
-  'hero.value': 'Mira si un anuncio cabe en tu cupón antes de llamar al broker.',
+  'hero.value': 'Mira si un anuncio cabe en tu vale antes de llamar al broker.',
   'hero.cta': 'Revisar un anuncio',
   'hero.account': 'Crear una cuenta gratis',
   'hero.anyPhone': 'Funciona en cualquier celular, sin descargar nada.',
@@ -126,8 +134,8 @@ const ES = {
   'hero.mock.tag': 'Ejemplo',
   'hero.mock.title': 'Chequeo de renta',
   'landing.stepsLabel': 'Cómo te ayuda LeasePath',
-  'landing.step1.title': 'Revisa tu cupón',
-  'landing.step1.detail': 'Pon el monto de tu carta en Mi cupón.',
+  'landing.step1.title': 'Revisa tu vale',
+  'landing.step1.detail': 'Pon el monto de tu carta en Mi vale.',
   'landing.step2.title': 'Busca apartamentos',
   'landing.step2.detail': 'Compara tu límite con la renta que piden.',
   'landing.step3.title': 'Consulta a Ruby, nuestra Navegadora de Recursos',
@@ -155,7 +163,7 @@ const ES = {
 
   'resources.eyebrow': 'Navegadora de Recursos',
   'resources.title': 'Recursos de NYC para vivienda, comida, salud y ayuda legal',
-  'resources.lede': 'Sin cuenta. Para cualquiera en la ciudad de Nueva York que necesite ayuda — con o sin cupón. Grupos de la comunidad y programas oficiales de la ciudad, con el sitio de la agencia como fuente. La ayuda específica de HASA está marcada en su propia sección.',
+  'resources.lede': 'Sin cuenta. Para cualquiera en la ciudad de Nueva York que necesite ayuda — con o sin vale. Grupos de la comunidad y programas oficiales de la ciudad, con el sitio de la agencia como fuente. La ayuda específica de HASA está marcada en su propia sección.',
   'resources.helpNow': '¿Necesitas ayuda ahora?',
   'resources.shelter': '¿Necesitas refugio esta noche? Llama al 311',
   'resources.crisis': 'Llama o manda texto al 988 si estás en crisis de salud mental',
@@ -174,7 +182,7 @@ const ES = {
   'resources.emptyTitle': 'Ningún listado coincide',
   'resources.emptyBody': 'Prueba otra palabra, quita el municipio, o mira una categoría arriba. Despensas, SNAP, ayuda de renta y ayuda legal están aquí.',
   'resources.afterFind': 'Después de encontrar un apartamento',
-  'resources.chap': 'Llega en 2027: CHAP, un cupón nuevo de la ciudad (según la prensa)',
+  'resources.chap': 'Llega en 2027: CHAP, un vale nuevo de la ciudad (según la prensa)',
 
   'ruby.intro.eyebrow': 'Navegadora de Recursos',
   'ruby.intro.title': 'Conoce a Ruby',
@@ -183,7 +191,7 @@ const ES = {
   'ruby.intro.talk': 'Hablar con Ruby',
   'ruby.intro.later': 'Tal vez después',
   'ruby.welcome':
-    'Hola, soy Ruby. Estoy aquí para ayudarte en tu búsqueda de vivienda y a navegar el mercado de renta en NYC, que está bien difícil y competitivo.\n\nTe ayudo a mantener el foco en conseguir ese apartamento con un cupón de vivienda.\n\nSé que buscar con cupón puede ser agotador.\n\nDe aquí en adelante no tienes que hacerlo solo/a. Te acompaño en cada paso: de la calle al refugio, al SRO, y por la burocracia de HRA. Te ayudo a llevar la cuenta de tus documentos y fechas con el landlord, el broker y tu trabajador de caso.\n\nBienvenido/a a LeasePath. Vamos a conseguirte un apartamento.\n\n¿Ya te dieron la shopping letter tu trabajador de caso?',
+    'Hola, soy Ruby. Estoy aquí para ayudarte en tu búsqueda de vivienda y a navegar el mercado de renta en NYC, que está bien difícil y competitivo.\n\nTe ayudo a mantener el foco en conseguir ese apartamento con un vale de vivienda.\n\nSé que buscar con vale puede ser agotador.\n\nDe aquí en adelante no tienes que hacerlo solo/a. Te acompaño en cada paso: de la calle al refugio, al SRO, y por la burocracia de HRA. Te ayudo a llevar la cuenta de tus documentos y fechas con el landlord, el broker y tu trabajador de caso.\n\nBienvenido/a a LeasePath. Vamos a conseguirte un apartamento.\n\n¿Ya te dieron la shopping letter tu trabajador de caso?',
 }
 Object.assign(ES, PAGE_ES)
 
@@ -231,7 +239,7 @@ export function looksLikeSpanish(text) {
   if (tokens.length === 0) return false
   const hints = new Set([
     'hola', 'gracias', 'por', 'para', 'que', 'qué', 'como', 'cómo', 'donde', 'dónde',
-    'cuando', 'cuándo', 'necesito', 'quiero', 'tengo', 'ayuda', 'cupon', 'cupón',
+    'cuando', 'cuándo', 'necesito', 'quiero', 'tengo', 'ayuda', 'cupon', 'vale',
     'apartamento', 'renta', 'alquiler', 'caso', 'trabajador', 'carta', 'puedo',
     'puedes', 'favor', 'mi', 'tu', 'con', 'sin', 'una', 'uno', 'los', 'las', 'del',
     'voucher', 'section', 'cityfheps', 'hasa', 'fheps',

@@ -10,14 +10,14 @@ const page = () => read('src/components/LeasebotPage.jsx')
 const banner = () => read('src/components/LeasebotBanner.jsx')
 const all = () => page() + banner()
 
-test('LEASEBOT_ONLY is the reversible flag that makes / the Leasebot home', () => {
-  assert.equal(LEASEBOT_ONLY, true)
+test('LEASEBOT_ONLY is off so / is the renter home, and the flag can still hide the product chrome', () => {
+  assert.equal(LEASEBOT_ONLY, false)
   const features = read('src/features.js')
-  assert.match(features, /export const LEASEBOT_ONLY = true/)
+  assert.match(features, /export const LEASEBOT_ONLY = false/)
   assert.match(features, /Flip this to false/)
   const app = read('src/App.jsx')
   assert.match(app, /hash === '\/'/)
-  assert.match(app, /LEASEBOT_ONLY \? 'leasebot' : 'search'/)
+  assert.match(app, /return \{ name: 'home' \}/)
   assert.match(app, /hash === '\/leasebot'/)
   assert.match(app, /LeasebotPage/)
   assert.match(app, /is-leasebot-only/)
@@ -26,7 +26,6 @@ test('LEASEBOT_ONLY is the reversible flag that makes / the Leasebot home', () =
   assert.match(read('src/components/Header.jsx'), /!LEASEBOT_ONLY && \(/)
   assert.match(read('src/components/Footer.jsx'), /if \(LEASEBOT_ONLY\)/)
   assert.match(read('src/components/Footer.jsx'), /LEGAL_SLUGS/)
-  assert.match(read('src/components/Footer.jsx'), /#\/leasebot/)
 })
 
 test('Leasebot is a hash route with a clean /leasebot 301', () => {
@@ -37,7 +36,7 @@ test('Leasebot is a hash route with a clean /leasebot 301', () => {
   assert.match(banner(), /export const LEASEBOT_HASH = '#\/leasebot'/)
 })
 
-test('live sitemap shrinks to launch pages while LEASEBOT_ONLY is on', () => {
+test('the Leasebot sitemap helper still lists only the launch pages', () => {
   const xml = leasebotSitemapXml()
   for (const loc of LEASEBOT_SITEMAP_PATHS) {
     assert.match(xml, new RegExp(`<loc>${loc.replaceAll('.', '\\.')}<\\/loc>`))

@@ -121,7 +121,7 @@ test('Ruby sits in the center of the dock and the middle of the header nav, from
   assert.equal(DOCK_TABS[2].id, 'assistant')
   assert.ok(DOCK_TABS.every(Boolean), 'every dock id is a real nav tab')
   const dropped = NAV_TABS.filter((tab) => !DOCK_TABS.includes(tab)).map((tab) => tab.id)
-  assert.deepEqual(dropped, ['blog'])
+  assert.deepEqual(dropped, ['plan'])
   const footer = readFileSync(new URL('../src/components/Footer.jsx', import.meta.url), 'utf8')
   assert.match(footer, /<a href="#\/blog">/, 'Blog stays reachable on phones from the footer')
   assert.match(footer, /<a href="#\/install">/, 'Install stays reachable on phones from the footer')

@@ -42,7 +42,7 @@ test('the page is routed, linked from Steps, Resources, and the rent check, and 
   const app = read('src/App.jsx')
   assert.match(app, /hash === '\/after-you-find'/)
   assert.match(app, /route\.name === 'after' && <AfterYouFindPage \/>/)
-  assert.match(app, /route\.name === 'after'\n\s*\? 'steps'/)
+  assert.match(app, /route\.name === 'handbook' \|\| route\.name === 'steps' \|\| route\.name === 'after'/)
   assert.match(read('src/components/StepsPage.jsx'), /href="#\/after-you-find"/)
   assert.match(read('src/components/ResourcesPage.jsx'), /#\/after-you-find#chap/)
   assert.match(read('src/components/DetailPage.jsx'), /It is not an approval\. <a href="#\/after-you-find">/)

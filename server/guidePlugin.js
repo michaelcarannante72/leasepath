@@ -3,16 +3,30 @@ import { dirname, join } from 'node:path'
 import { randomBytes } from 'node:crypto'
 import { loadEnv } from 'vite'
 import { handleApi } from './api.js'
+import { handleRubyApi, isRubyPath } from './rubyApi.js'
+import { createMemoryRubyStore } from './rubyStore.js'
 import { policyHtml, policySlug } from './policyPages.js'
 import { createFileAccounts } from './accounts.js'
 import { createFileUsage } from './usage.js'
 
+const rubyStore = createMemoryRubyStore()
+
 function serverEnv(config) {
   const loaded = loadEnv(config.mode, config.envDir || process.cwd(), '')
+  const pick = (name) => process.env[name] || loaded[name] || ''
   return {
-    key: process.env.XAI_API_KEY || loaded.XAI_API_KEY || '',
-    secret: process.env.LEASEPATH_AUTH_SECRET || loaded.LEASEPATH_AUTH_SECRET || '',
-    googleClientId: process.env.GOOGLE_CLIENT_ID || loaded.GOOGLE_CLIENT_ID || '',
+    key: pick('XAI_API_KEY'),
+    secret: pick('LEASEPATH_AUTH_SECRET'),
+    googleClientId: pick('GOOGLE_CLIENT_ID'),
+    NUANCE_API_KEY: pick('NUANCE_API_KEY'),
+    STRIPE_SECRET_KEY: pick('STRIPE_SECRET_KEY'),
+    STRIPE_WEBHOOK_SECRET: pick('STRIPE_WEBHOOK_SECRET'),
+    STRIPE_RUBY_PRICE_ID: pick('STRIPE_RUBY_PRICE_ID'),
+    RUBY_PRICE_LABEL: pick('RUBY_PRICE_LABEL') || '$19/month',
+    RUBY_MINUTES_PER_MONTH: pick('RUBY_MINUTES_PER_MONTH') || '30',
+    RUBY_SEND_MODE: pick('RUBY_SEND_MODE') || 'test',
+    RUBY_FROM_EMAIL: pick('RUBY_FROM_EMAIL') || 'ruby@leasepath.app',
+    RESEND_API_KEY: pick('RESEND_API_KEY'),
   }
 }
 
@@ -32,31 +46,20 @@ async function authSecret(config) {
   return secret
 }
 
-function readBody(req) {
+function readRaw(req) {
   return new Promise((resolve, reject) => {
     const chunks = []
     let size = 0
     req.on('data', (chunk) => {
       size += chunk.length
-      if (size > 100_000) {
-        reject(Object.assign(new Error('body too large'), { status: 413 }))
+      if (size > 2_000_000) {
+        reject(Object.assign(new Error('too large'), { status: 413 }))
         req.destroy()
         return
       }
       chunks.push(chunk)
     })
-    req.on('end', () => {
-      const raw = Buffer.concat(chunks).toString('utf8')
-      if (!raw) {
-        resolve({})
-        return
-      }
-      try {
-        resolve(JSON.parse(raw))
-      } catch {
-        reject(Object.assign(new Error('invalid json'), { status: 400 }))
-      }
-    })
+    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')))
     req.on('error', reject)
   })
 }
@@ -101,9 +104,40 @@ export function guidePlugin() {
         if (!secretPromise) secretPromise = authSecret(server.config)
         const env = serverEnv(server.config)
         const secret = await secretPromise
-        const body = req.method === 'POST' || req.method === 'PUT' ? await readBody(req) : {}
         const host = req.headers.host || 'localhost'
         const proto = req.headers['x-forwarded-proto'] || 'http'
+        const raw = req.method === 'POST' || req.method === 'PUT' ? await readRaw(req) : ''
+        let body = {}
+        if (raw && path !== '/api/billing/webhook') {
+          try {
+            body = JSON.parse(raw)
+          } catch {
+            send(res, { status: 400, json: { error: 'bad_request', message: 'That question could not be sent. Shorten it and try again.' }, cookies: [] })
+            return
+          }
+        }
+        if (isRubyPath(path)) {
+          const result = await handleRubyApi({
+            method: req.method,
+            pathname: path,
+            body,
+            rawBody: raw,
+            cookieHeader: req.headers.cookie || '',
+            origin: req.headers.origin || '',
+            requestOrigin: `${proto}://${host}`,
+            ip: req.socket?.remoteAddress || '',
+            secret,
+            googleClientId: env.googleClientId,
+            usage,
+            accounts,
+            secure: proto === 'https',
+            env,
+            store: rubyStore,
+            signatureHeader: req.headers['stripe-signature'] || '',
+          })
+          send(res, result)
+          return
+        }
         const result = await handleApi({
           method: req.method,
           pathname: path,

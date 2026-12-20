@@ -73,6 +73,12 @@ const KnowYourRightsPage = lazyNamed(() => import('./components/KnowYourRightsPa
 const LandlordWelcomePage = lazyNamed(() => import('./components/LandlordWelcomePage.jsx'), 'LandlordWelcomePage')
 const StepsPage = lazyNamed(() => import('./components/StepsPage.jsx'), 'StepsPage')
 const DocsDeadlinePage = lazyNamed(() => import('./components/DocsDeadlinePage.jsx'), 'DocsDeadlinePage')
+const HomePage = lazyNamed(() => import('./components/HomePage.jsx'), 'HomePage')
+const GuidesHubPage = lazyNamed(() => import('./components/GuidesHubPage.jsx'), 'GuidesHubPage')
+const ToolsHubPage = lazyNamed(() => import('./components/ToolsHubPage.jsx'), 'ToolsHubPage')
+const PricingPage = lazyNamed(() => import('./components/PricingPage.jsx'), 'PricingPage')
+const RubyWorkspace = lazyNamed(() => import('./components/RubyWorkspace.jsx'), 'RubyWorkspace')
+const ApproveQueue = lazyNamed(() => import('./components/ApproveQueue.jsx'), 'ApproveQueue')
 
 const PLAN_KEY = 'leasepath.plan'
 const SAVED_KEY = 'leasepath.saved'
@@ -142,7 +148,7 @@ function parseHash() {
   // Taken down (the pages made promises about who gets help): old links land on the home page.
   if (hash === '/quiz' || hash === '/start' || hash === '/housing-connect') {
     window.history.replaceState(null, '', '#/')
-    return { name: LEASEBOT_ONLY ? 'leasebot' : 'search' }
+    return { name: 'home' }
   }
   const match = hash.match(/^\/listing\/([a-z0-9-]+)$/)
   if (match) return { name: 'detail', id: match[1] }
@@ -174,6 +180,11 @@ function parseHash() {
   if (hash === '/income-check' || hash === '/income-prescreen') return { name: 'income-check' }
   if (hash === '/borough-guides') return { name: 'guides' }
   if (hash === '/search') return { name: 'search' }
+  if (hash === '/handbook') return { name: 'handbook' }
+  if (hash === '/tools') return { name: 'tools' }
+  if (hash === '/pricing') return { name: 'pricing' }
+  if (hash === '/ruby') return { name: 'ruby' }
+  if (hash === '/approve') return { name: 'approve' }
   if (hash === '/rent-share' || hash === '/rent-calculator') return { name: 'rent' }
   if (hash === '/roadmap' || hash === '/shelter-roadmap') return { name: 'roadmap' }
   if (hash === '/after-movein' || hash === '/tenant-rights') return { name: 'rights-movein' }
@@ -185,7 +196,7 @@ function parseHash() {
   if (hash === '/steps' || hash === '/resources' || hash === '/plan' || hash === '/blog') {
     return { name: hash.slice(1) }
   }
-  if (hash === '/') return { name: LEASEBOT_ONLY ? 'leasebot' : 'search' }
+  if (hash === '/') return { name: 'home' }
   return { name: 'notfound' }
 }
 
@@ -222,7 +233,7 @@ export default function App() {
   })
   const [paywall, setPaywall] = useState(null)
   const [assistantOpen, setAssistantOpen] = useState(false)
-  const [rubyIntroOpen, setRubyIntroOpen] = useState(() => readItem(RUBY_INTRO_KEY) !== '1')
+  const [rubyIntroOpen, setRubyIntroOpen] = useState(false)
   // Consent first, as one bar; Ruby's intro only after it is settled.
   const [consentDone, setConsentDone] = useState(() => consentSettled())
   const [analyticsConsent, setAnalyticsConsent] = useState(readConsent)
@@ -460,11 +471,6 @@ export default function App() {
     setAssistantListingId(null)
     setAssistantOpen(true)
   }, [markRubyIntroSeen])
-  const openRubyIntro = useCallback(() => {
-    setAssistantOpen(false)
-    setRubyIntroOpen(true)
-  }, [])
-
   const go = (hash) => {
     if (`#${window.location.hash.replace(/^#/, '')}` === hash || (hash === '#/' && !window.location.hash)) {
       window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -784,38 +790,31 @@ export default function App() {
   // on top of the form and swallow the first click, so those routes never show it.
   const landlordRoute = route.name === 'list-unit' || route.name === 'listings-admin' || route.name === 'edit-listing'
   const rubyIntroShown = rubyIntroOpen && consentDone && !landlordRoute && !LEASEBOT_ONLY
-  const dockActive = assistantOpen || rubyIntroShown
+  const dockActive = route.name === 'ruby' || route.name === 'approve'
     ? 'assistant'
-    : route.name === 'detail'
-      ? 'search'
-      : route.name === 'post'
-        ? 'blog'
-        : route.name === 'after'
-          ? 'steps'
-          : route.name === 'pack' || route.name === 'prep' || route.name === 'docs' || route.name === 'roadmap'
-            ? 'steps'
-            : route.name === 'scam' || route.name === 'moving' || route.name === 'rights' || route.name === 'landlord' || route.name === 'sponsor' || route.name === 'listing-check' || route.name === 'guides' || route.name === 'guide' || route.name === 'partners' || route.name === 'rights-movein' || route.name === 'utility' || route.name === 'youth' || route.name === 'install'
-              ? 'resources'
-              : route.name === 'rent' || route.name === 'waitlist' || route.name === 'match-alerts' || route.name === 'income-check'
-                ? 'plan'
-              : route.name === 'list-unit' || route.name === 'voucher-ready' || route.name === 'listings-admin' || route.name === 'viewing' || route.name === 'leasebot'
-                ? 'search'
-            : route.name
+    : route.name === 'home'
+      ? 'home'
+      : route.name === 'handbook' || route.name === 'steps' || route.name === 'after' || route.name === 'pack' || route.name === 'prep' || route.name === 'docs' || route.name === 'roadmap' || route.name === 'guides' || route.name === 'guide' || route.name === 'resources' || route.name === 'scam' || route.name === 'moving' || route.name === 'rights' || route.name === 'rights-movein' || route.name === 'utility' || route.name === 'youth' || route.name === 'install' || route.name === 'partners'
+        ? 'handbook'
+        : route.name === 'tools' || route.name === 'rent' || route.name === 'listing-check' || route.name === 'search' || route.name === 'plan' || route.name === 'waitlist' || route.name === 'match-alerts' || route.name === 'income-check' || route.name === 'viewing'
+          ? 'tools'
+          : route.name === 'pricing'
+            ? 'pricing'
+            : route.name === 'detail'
+              ? 'tools'
+              : 'home'
   const navSelect = (id) => {
-    if (id === 'assistant') {
-      // Empty chat (welcome only): show or re-open Ruby's intro. After the person has sent a message, open chat.
-      const chatEmpty = messages.length <= 1
-      if (chatEmpty) {
-        openRubyIntro()
-        return
-      }
-      setAssistantListingId(route.name === 'detail' ? route.id : null)
-      setAssistantOpen(true)
-      return
-    }
     setAssistantOpen(false)
     setRubyIntroOpen(false)
-    go(id === 'search' ? '#/' : `#/${id}`)
+    if (id === 'assistant') {
+      go('#/ruby')
+      return
+    }
+    if (id === 'home') {
+      go('#/')
+      return
+    }
+    go(`#/${id}`)
   }
 
   return (
@@ -838,6 +837,16 @@ export default function App() {
         <Suspense fallback={<p className="route-loading" role="status">{tx("Loading…")}</p>}>
         <OfflineBanner />
         <div className="view" key={route.id ? `${route.name}-${route.id}` : route.name}>
+        {route.name === 'home' && <HomePage />}
+        {route.name === 'handbook' && <GuidesHubPage />}
+        {route.name === 'tools' && <ToolsHubPage />}
+        {route.name === 'pricing' && <PricingPage signedIn={session.signedIn} />}
+        {route.name === 'ruby' && <RubyWorkspace />}
+        {route.name === 'approve' && (
+          <article className="page">
+            <ApproveQueue />
+          </article>
+        )}
         {route.name === 'search' && (
           <>
             <MatchAlertBanner
@@ -925,7 +934,7 @@ export default function App() {
         )}
         {route.name === 'info' && <InfoPage page={infoPage} />}
         </div>
-        <Footer compact={route.name === 'search'} />
+        <Footer compact={route.name === 'home' || route.name === 'search'} />
         </Suspense>
       </main>
       <ConsentBar onChange={setAnalyticsConsent} onSettled={() => setConsentDone(true)} />

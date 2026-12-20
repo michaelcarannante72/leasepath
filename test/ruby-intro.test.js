@@ -27,13 +27,10 @@ test('Ruby intro: dialog semantics, Esc/backdrop dismiss, Talk and Maybe later, 
   assert.match(i18n, /Dominican woman in her 40s/)
 })
 
-test('Ruby intro shows once via localStorage and re-opens from the dock when chat is empty', () => {
+test('Ruby intro stays opt-in: no auto popup, and Talk to Ruby opens the workspace', () => {
   assert.match(app, /RUBY_INTRO_KEY = 'leasepath\.rubyIntroSeen'/)
-  assert.match(app, /readItem\(RUBY_INTRO_KEY\) !== '1'/)
-  assert.match(app, /writeItem\(RUBY_INTRO_KEY, '1'\)/)
-  assert.match(app, /chatEmpty/)
-  assert.match(app, /openRubyIntro/)
-  assert.match(app, /talkToRuby/)
+  assert.match(app, /useState\(false\)/)
+  assert.match(app, /go\('#\/ruby'\)/)
   // Consent comes first as one bar; the intro waits for it, and never covers the landlord form.
   assert.match(app, /const rubyIntroShown = rubyIntroOpen && consentDone && !landlordRoute/)
   assert.match(app, /const landlordRoute = route\.name === 'list-unit' \|\| route\.name === 'listings-admin'/)

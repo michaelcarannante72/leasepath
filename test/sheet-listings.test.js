@@ -9,8 +9,6 @@ import { SHOW_SAMPLE_LISTINGS } from '../src/features.js'
 import { LISTINGS } from '../src/data.js'
 import { SAMPLE_LISTINGS } from '../src/data/sampleListings.archive.js'
 import { searchPagesForFilters } from '../src/data/voucherSearches.js'
-import { UI_ES } from '../src/i18nUi.es.js'
-
 const root = fileURLToPath(new URL('..', import.meta.url))
 
 const HRA_MARKERS = [
@@ -65,28 +63,24 @@ test('archived sample listings do not contain HRA-list addresses or phones', () 
   assert.ok(SAMPLE_LISTINGS.length > 0, 'archived sample listings are kept for tests')
 })
 
-test('sample listings stay archived; search shows the empty state and landlord pitch', () => {
+test('sample listings stay archived; search shows the empty state without a landlord pitch', () => {
   assert.equal(SHOW_SAMPLE_LISTINGS, false)
   assert.deepEqual(LISTINGS, [])
   const page = readFileSync(new URL('../src/components/SearchPage.jsx', import.meta.url), 'utf8')
-  assert.match(page, /<LandlordPitch \/>/)
+  assert.doesNotMatch(page, /<LandlordPitch \/>/)
   assert.match(page, /<SearchEmptyState filters=\{filters\} \/>/)
   assert.doesNotMatch(page, /SheetListings/)
-  const pitch = readFileSync(new URL('../src/components/LandlordPitch.jsx', import.meta.url), 'utf8')
   const empty = readFileSync(new URL('../src/components/SearchEmptyState.jsx', import.meta.url), 'utf8')
-  const headline = 'Place your apartment on LeasePath and reach voucher-ready tenants.'
-  assert.match(pitch, /Place your apartment on LeasePath and reach voucher-ready tenants/)
   assert.match(empty, /Search listings at this limit/)
   assert.match(empty, /Housing Connect lotteries/)
-  assert.ok(UI_ES[headline])
-  assert.notEqual(UI_ES[headline], headline)
+  assert.doesNotMatch(empty, /LandlordPitch/)
 })
 
-test('SEO pages no longer embed HRA units and include the landlord pitch plus search links', () => {
+test('SEO pages no longer embed HRA units and include renter search links', () => {
   const html = searchHtmlForPath('/search/nycha-section-8/manhattan/1br')
   assert.doesNotMatch(html, /293 Riverside|1405 Vyse|2515 Olinville|HRA list|HRA apartment/)
-  assert.match(html, /Place your apartment on LeasePath and reach voucher-ready tenants/)
-  assert.match(html, /\/#\/list-unit/)
+  assert.doesNotMatch(html, /Place your apartment on LeasePath and reach voucher-ready tenants/)
+  assert.doesNotMatch(html, /\/#\/list-unit/)
   assert.match(html, /Craigslist/)
   assert.match(html, /StreetEasy/)
   assert.match(html, /Housing Connect/)

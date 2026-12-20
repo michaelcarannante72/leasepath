@@ -10,13 +10,6 @@ import {
   LeasebotMascot,
 } from './LeasebotBanner.jsx'
 
-export {
-  LEASEBOT_HASH,
-  LEASEBOT_HEADLINE,
-  LEASEBOT_PRIVACY,
-  LEASEBOT_SUBHEAD,
-} from './LeasebotBanner.jsx'
-
 const HUGE_STEPS = [
   'Tell it what you need.',
   'It searches and follows up.',
@@ -33,7 +26,7 @@ function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
-export function waitlistMailto(email) {
+function waitlistMailto(email) {
   const subject = tx('Leasebot waitlist')
   const body = `${tx('Please add this email to the Leasebot waitlist:')}\n\n${email}`
   return `mailto:${SPONSOR_CONTACT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`

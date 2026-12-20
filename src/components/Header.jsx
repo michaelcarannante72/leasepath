@@ -24,7 +24,7 @@ export function Header({ canInstall, onInstall, planCurrent, session, signingIn,
         <img className="brand-mark" src="/favicon.svg" alt="" width="36" height="36" />
         <span className="brand-name" aria-hidden="true">{tx("Lease")}<span>{tx("Path")}</span></span>
       </a>
-      {!LEASEBOT_ONLY && <p className="topbar-note">{tx("HASA · CityFHEPS · Section 8")}</p>}
+      {!LEASEBOT_ONLY && <p className="topbar-note">{tx('Free guides · Paid Ruby')}</p>}
       {onNav && !LEASEBOT_ONLY && (
         <nav className="topnav" aria-label={t("nav.main")}>
           {NAV_TABS.map((tab) => (
@@ -35,7 +35,7 @@ export function Header({ canInstall, onInstall, planCurrent, session, signingIn,
               aria-current={navActive === tab.id ? 'page' : undefined}
               onClick={() => onNav(tab.id)}
             >
-              {t(`nav.${tab.id === "assistant" ? "ruby" : tab.id === "plan" ? "plan" : tab.id}`)}
+              {t(`nav.${tab.id === 'assistant' ? 'ruby' : tab.id}`)}
             </button>
           ))}
         </nav>

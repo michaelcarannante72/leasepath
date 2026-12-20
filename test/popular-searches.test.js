@@ -9,7 +9,7 @@ import {
   BOROUGHS,
   parseSearchPath,
 } from '../src/data/voucherSearches.js'
-import { searchHtmlForPath, sitemapXml } from '../server/searchPages.js'
+import { sitemapXml } from '../server/searchPages.js'
 
 const stub = 'export class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env } }'
 register(`data:text/javascript,${encodeURIComponent(`

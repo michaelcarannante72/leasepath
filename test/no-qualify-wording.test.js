@@ -25,7 +25,7 @@ test('no source string under src/ says qualify, calificar or calificas', () => {
 })
 
 test('the built bundle has none of those words either', () => {
-  let dist = []
+  let dist
   try { dist = walk(`${root}dist/assets`).filter((f) => f.endsWith('.js')) } catch { return }
   for (const file of dist) assert.doesNotMatch(readFileSync(file, 'utf8'), /\bmay qualify\b|\byou qualify\b|\bwho qualifies\b|\bcalificas\b|\bcalificar\b|\bpuede calificar\b/i, file)
 })

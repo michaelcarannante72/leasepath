@@ -1,0 +1,91 @@
+.lp-home, .lp-hub, .lp-pricing, .lp-ruby, .lp-approve {
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 20px 0 48px;
+}
+.lp-kicker {
+  margin: 0 0 8px;
+  color: #8a3b24;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.lp-home h1, .lp-hub h1, .lp-pricing h1, .lp-ruby h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.8rem, 1.2rem + 2.4vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+.lp-lede { margin: 0 0 18px; color: #3d4c5c; font-size: 1.05rem; line-height: 1.5; max-width: 42rem; }
+.lp-fine { color: #5c6b7a; font-size: 0.9rem; }
+.lp-hero { padding: 12px 0 8px; }
+.lp-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; }
+.lp-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 48px; padding: 0 16px; border-radius: 999px;
+  border: 1.5px solid #1c2d42; background: #fff; color: #1c2d42;
+  font-weight: 800; text-decoration: none;
+}
+.lp-btn-primary { background: #1c2d42; color: #fff; }
+.lp-btn-ruby { background: #9b1b30; border-color: #9b1b30; color: #fff; }
+.lp-tiers, .lp-tools { margin-top: 28px; }
+.lp-tier-grid, .lp-tool-grid {
+  display: grid; gap: 14px; padding: 0; margin: 14px 0 0; list-style: none;
+}
+.lp-tier, .lp-tool-grid a, .lp-approve li, .lp-ruby-video, .lp-transcript, .lp-prefs, .lp-preview-tools {
+  background: #fff; border: 1px solid #e3e8f0; border-radius: 18px; padding: 16px;
+}
+.lp-tier-paid { border-color: #e4c3c9; box-shadow: 0 10px 28px rgba(155, 27, 48, 0.08); }
+.lp-tier-label { margin: 0 0 6px; font-weight: 800; color: #5c6b7a; }
+.lp-tier h2, .lp-tier h3 { margin: 0 0 8px; }
+.lp-tier ul { margin: 0 0 16px; padding-left: 1.1rem; }
+.lp-tool-grid a { display: grid; gap: 6px; text-decoration: none; color: inherit; min-height: 100%; }
+.lp-tool-grid span { color: #5c6b7a; }
+.lp-ruby-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: start; }
+.lp-minutes { margin: 0; padding: 8px 12px; border-radius: 999px; background: #fbeef0; color: #7a1526; font-weight: 800; }
+.lp-preview-banner, .lp-connecting {
+  padding: 12px 14px; border-radius: 14px; background: #fff6dc; color: #1c2d42; font-weight: 700;
+}
+.lp-prefs, .lp-preview-tools { display: grid; gap: 10px; margin: 14px 0; }
+.lp-prefs label, .lp-preview-tools label { display: grid; gap: 6px; font-weight: 700; }
+.lp-prefs input, .lp-prefs select, .lp-preview-tools textarea {
+  min-height: 44px; padding: 8px 10px; border: 1px solid #cfd7e3; border-radius: 12px;
+}
+.lp-ruby-stage { display: grid; gap: 12px; margin: 14px 0; }
+.lp-ruby-video { min-height: 220px; display: grid; place-items: center; background: #1c2d42; color: #fff; overflow: hidden; }
+.lp-ruby-video video { width: 100%; max-height: 420px; background: #000; }
+.lp-ruby-preview-face { font-weight: 800; letter-spacing: 0.04em; }
+.lp-ruby-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-transcript ol, .lp-approve-list, .lp-approve-done { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.lp-transcript li p { white-space: pre-wrap; margin: 6px 0 0; }
+.lp-approve pre { white-space: pre-wrap; font: inherit; background: #f4f7fb; padding: 10px; border-radius: 12px; }
+.lp-approve.is-compact { width: auto; padding: 0; margin-top: 20px; }
+
+@media (min-width: 768px) {
+  .lp-tier-grid { grid-template-columns: 1fr 1fr; }
+  .lp-tool-grid { grid-template-columns: 1fr 1fr; }
+  .lp-prefs { grid-template-columns: 1fr 1fr auto; align-items: end; }
+  .lp-ruby-stage { grid-template-columns: minmax(0, 1.4fr) minmax(180px, 0.6fr); align-items: start; }
+}
+
+@media (min-width: 1024px) {
+  .lp-tool-grid { grid-template-columns: repeat(3, 1fr); }
+  .lp-home, .lp-hub, .lp-pricing, .lp-ruby { padding-top: 28px; }
+}
+
+@media (max-width: 1023px) {
+  .lp-home, .lp-hub, .lp-pricing, .lp-ruby, .lp-approve { padding-bottom: 120px; }
+}
+
+@media (max-width: 430px) {
+  .lp-home h1, .lp-pricing h1, .lp-ruby h1 { font-size: 1.7rem; }
+  .lp-hero { padding-top: 4px; }
+  .lp-lede { font-size: 0.98rem; margin-bottom: 12px; }
+  .lp-tiers, .lp-tools { margin-top: 18px; }
+  .lp-tier, .lp-tool-grid a { padding: 14px; }
+}
+
+@media (max-width: 389px) {
+  .lp-home, .lp-hub, .lp-pricing, .lp-ruby, .lp-approve { width: calc(100% - 20px); }
+}

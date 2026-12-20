@@ -23,7 +23,7 @@ test('every SHARE_PAGES path (and its trailing-slash form) is in wrangler.jsonc 
   assert.ok(pages.length > 10)
   const wrangler = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
   const first = JSON.parse(wrangler.match(/"run_worker_first":\s*(\[[^\]]*\])/)[1])
-  const OPTIONAL_SLASH = new Set(['income-prescreen', 'caseworker-pack', 'inspection-prep', 'scam-alerts', 'moving-help'])
+  const OPTIONAL_SLASH = new Set(['pricing', 'ruby', 'approve', 'tools'])
   const missing = pages.flatMap((page) => OPTIONAL_SLASH.has(page) ? [`/${page}`] : [`/${page}`, `/${page}/`]).filter((path) => !first.includes(path))
   assert.deepEqual(missing, [])
   assert.ok(first.length <= 100, `run_worker_first has ${first.length} rules`)

@@ -19,6 +19,8 @@ function serverEnv(config) {
     secret: pick('LEASEPATH_AUTH_SECRET'),
     googleClientId: pick('GOOGLE_CLIENT_ID'),
     NUANCE_API_KEY: pick('NUANCE_API_KEY'),
+    NUANCE_PERSONA_ID: pick('NUANCE_PERSONA_ID') || 'mira',
+    RUBY_COMP_EMAILS: pick('RUBY_COMP_EMAILS'),
     STRIPE_SECRET_KEY: pick('STRIPE_SECRET_KEY'),
     STRIPE_WEBHOOK_SECRET: pick('STRIPE_WEBHOOK_SECRET'),
     STRIPE_RUBY_PRICE_ID: pick('STRIPE_RUBY_PRICE_ID'),

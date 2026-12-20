@@ -48,6 +48,24 @@ export function nuanceConfigured(env = {}) {
   return Boolean(String(env.NUANCE_API_KEY || '').trim())
 }
 
+export function nuancePersonaId(env = {}) {
+  const value = String(env.NUANCE_PERSONA_ID || NUANCE_PERSONA_ID).trim().toLowerCase()
+  return value || NUANCE_PERSONA_ID
+}
+
+export function rubyCompEmails(env = {}) {
+  return String(env.RUBY_COMP_EMAILS || '')
+    .split(',')
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean)
+}
+
+export function isRubyCompEmail(email, env = {}) {
+  const needle = String(email || '').trim().toLowerCase()
+  if (!needle) return false
+  return rubyCompEmails(env).includes(needle)
+}
+
 export function stripeConfigured(env = {}) {
   return Boolean(String(env.STRIPE_SECRET_KEY || '').trim() && String(env.STRIPE_RUBY_PRICE_ID || '').trim())
 }

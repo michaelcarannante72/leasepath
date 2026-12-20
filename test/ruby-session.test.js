@@ -115,7 +115,34 @@ test('a paid subscriber with minutes left gets a Nuance session token and the AP
   assert.equal(payload.personality.persona_id, 'mira')
   assert.match(payload.personality.system_prompt, /You are Ruby/)
   assert.equal(payload.interface_setup.delegation.type, 'responses')
-  assert.ok(payload.max_session_seconds <= 1800)
+  assert.equal(payload.interface_setup.delegation.responses.model, 'default')
+  assert.equal(payload.max_session_seconds, undefined)
+  assert.equal(result.json.maxSessionSeconds <= 1800, true)
+})
+
+test('NUANCE_PERSONA_ID is sent on the session token, and a Nuance error is returned instead of preview', async () => {
+  const store = createMemoryRubyStore()
+  const { cookie, id } = await signIn()
+  await store.setSubscription(id, { subscriptionStatus: 'active' })
+  let payload = null
+  const failed = await rubyCall(store, {
+    pathname: '/api/ruby/session-token',
+    cookie,
+    env: { NUANCE_API_KEY: 'nk_test_key', NUANCE_PERSONA_ID: 'custom-face' },
+    fetchImpl: async (_url, options) => {
+      payload = JSON.parse(options.body)
+      return {
+        ok: false,
+        status: 400,
+        json: async () => ({ code: 'persona_unavailable', detail: 'That persona is not available.' }),
+      }
+    },
+  })
+  assert.equal(payload.personality.persona_id, 'custom-face')
+  assert.equal(failed.status, 400)
+  assert.equal(failed.json.preview, undefined)
+  assert.match(failed.json.message, /persona_unavailable/)
+  assert.match(failed.json.message, /That persona is not available/)
 })
 
 test('status exposes the confirmed $19/month and 30 minute defaults', async () => {

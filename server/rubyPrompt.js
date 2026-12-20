@@ -77,11 +77,11 @@ Use search_apartments to look for units at or under the dollar limit with the re
 Use queue_inquiry only after the renter wants a landlord or broker contacted. The tool only queues a draft. Remind the renter to open Approve and tap Approve before anything is sent.
 Never put a phone number in a tool result.`
 
-export function nuanceSessionBody({ endUserId, maxSessionSeconds }) {
+export function nuanceSessionBody({ endUserId, personaId = 'mira' }) {
   return {
     end_user_id: endUserId,
     personality: {
-      persona_id: 'mira',
+      persona_id: personaId,
       system_prompt: RUBY_SYSTEM_PROMPT,
     },
     interface_setup: {
@@ -89,11 +89,11 @@ export function nuanceSessionBody({ endUserId, maxSessionSeconds }) {
       delegation: {
         type: 'responses',
         responses: {
+          model: 'default',
           instructions: RUBY_TOOL_INSTRUCTIONS,
           tools: RUBY_TOOLS,
         },
       },
     },
-    max_session_seconds: maxSessionSeconds,
   }
 }

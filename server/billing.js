@@ -44,6 +44,7 @@ export async function createCheckoutSession({ env, accountId, email, origin, fet
     cancel_url: `${origin}/#/pricing?checkout=cancel`,
     client_reference_id: accountId,
     customer_email: email || undefined,
+    allow_promotion_codes: 'true',
     'metadata[account_id]': accountId,
     'subscription_data[metadata][account_id]': accountId,
     integration_identifier: `leasepath_ruby_${randomSuffix()}`,

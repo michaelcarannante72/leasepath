@@ -10,9 +10,18 @@ function formatMinutes(seconds) {
   return `${mins}:${String(secs).padStart(2, '0')}`
 }
 
+function statusLabel(phase) {
+  if (phase === 'connecting') return tx('Connecting')
+  if (phase === 'live') return tx('Live')
+  if (phase === 'preview') return tx('Preview')
+  if (phase === 'ended') return tx('Call ended')
+  return tx('Ready')
+}
+
 export function RubyWorkspace() {
   const videoRef = useRef(null)
   const audioRef = useRef(null)
+  const selfViewRef = useRef(null)
   const conversationRef = useRef(null)
   const startedAt = useRef(0)
   const [status, setStatus] = useState(null)
@@ -21,6 +30,7 @@ export function RubyWorkspace() {
   const [error, setError] = useState('')
   const [micOn, setMicOn] = useState(true)
   const [camOn, setCamOn] = useState(true)
+  const [hasVideo, setHasVideo] = useState(false)
   const [dollarLimit, setDollarLimit] = useState('')
   const [bedrooms, setBedrooms] = useState('1')
   const [pastedText, setPastedText] = useState('')
@@ -30,6 +40,18 @@ export function RubyWorkspace() {
     setStatus(data)
     if (data.dollarLimit) setDollarLimit(data.dollarLimit)
     if (data.bedrooms) setBedrooms(data.bedrooms)
+  }
+
+  const attachTracks = (conversation) => {
+    if (!conversation) return
+    try {
+      conversation.avatar?.videoTrack?.attach(videoRef.current)
+      conversation.avatar?.audioTrack?.attach(audioRef.current)
+      conversation.user?.videoTrack?.attach(selfViewRef.current)
+      if (conversation.avatar?.videoTrack) setHasVideo(true)
+    } catch {
+      /* tracks attach once the conversation is connected */
+    }
   }
 
   useEffect(() => {
@@ -85,7 +107,8 @@ export function RubyWorkspace() {
       await rubyFetch('/api/ruby/usage', { method: 'POST', body: JSON.stringify({ seconds }) }).catch(() => {})
     }
     startedAt.current = 0
-    setPhase('idle')
+    setHasVideo(false)
+    setPhase('ended')
     refresh().catch(() => {})
   }
 
@@ -107,14 +130,20 @@ export function RubyWorkspace() {
     setPhase('connecting')
     setError('')
     setTranscript([])
+    setHasVideo(false)
     try {
+      const latest = await rubyFetch('/api/ruby/status')
+      const remaining = latest.data.remainingSeconds ?? (latest.data.minutesPerMonth || 30) * 60
       const { createNuanceConversation } = await import('@nuancelabs/js-sdk')
       const conversation = createNuanceConversation({
         token: async () => {
           const { response, data } = await rubyFetch('/api/ruby/session-token', { method: 'POST', body: '{}' })
-          if (!response.ok || !data.token) throw new Error(data.message || tx('Ruby could not start.'))
+          if (!response.ok || !data.token) {
+            throw new Error(data.message || tx('Ruby could not start.'))
+          }
           return data.token
         },
+        maxSessionSeconds: Math.max(30, remaining || 1800),
         mediaDevices: { cameraEnabled: true },
       })
       conversationRef.current = conversation
@@ -151,17 +180,28 @@ export function RubyWorkspace() {
         await conversation.sendToolResult(call.callId, result)
       })
       conversation.onChange((event) => {
-        if (event.type === 'tracks-changed') {
-          conversation.avatar?.videoTrack?.attach(videoRef.current)
-          conversation.avatar?.audioTrack?.attach(audioRef.current)
+        if (event.type === 'tracks-changed' || event.type === 'avatar-ready' || event.type === 'avatar-presented') {
+          attachTracks(conversation)
         }
         if (event.type === 'avatar-preparing' || event.type === 'join-slow') setPhase('connecting')
-        if (event.type === 'avatar-presented' || (event.type === 'state-changed' && conversation.state === 'connected')) setPhase('live')
-        if (event.type === 'session-ended') hangUp()
+        if (event.type === 'avatar-presented' || (event.type === 'state-changed' && conversation.state === 'connected')) {
+          attachTracks(conversation)
+          setPhase('live')
+        }
+        if (event.type === 'session-ended') {
+          if (event.message) setError(event.message)
+          hangUp()
+        }
+        if (event.type === 'media-failed' && event.error?.message) {
+          setError(event.error.message)
+        }
       })
       startedAt.current = Date.now()
       await conversation.connect()
+      attachTracks(conversation)
+      if (conversation.state === 'connected') setPhase('live')
     } catch (err) {
+      conversationRef.current = null
       setPhase('idle')
       setError(err?.message || tx('Ruby could not connect.'))
     }
@@ -208,8 +248,8 @@ export function RubyWorkspace() {
       <header className="lp-ruby-head">
         <div>
           <p className="lp-kicker">{tx('Paid · Ruby')}</p>
-          <h1>{tx('Meet Ruby')}</h1>
-          <p className="lp-lede">{tx('Ruby is an AI apartment hunter, not a person. She searches by dollar limit and bedroom size, then waits for your Approve tap.')}</p>
+          <h1>{tx('Video call with Ruby')}</h1>
+          <p className="lp-lede">{tx('Talk with Ruby face to face. She searches by dollar limit and bedroom size, then waits for your Approve tap.')}</p>
         </div>
         <p className="lp-minutes" aria-live="polite">{formatMinutes(remaining)} {tx('left this month')}</p>
       </header>
@@ -217,6 +257,49 @@ export function RubyWorkspace() {
       {status?.preview ? (
         <p className="lp-preview-banner" role="status">{tx('Preview / demo mode. Nuance Labs is not configured, so this session uses a labeled stand-in. Tools and the Approve queue still run.')}</p>
       ) : null}
+
+      <section className="lp-call" aria-labelledby="ruby-call-title">
+        <p className="lp-call-status" id="ruby-call-title">
+          <span className="lp-live-dot" aria-hidden="true" />
+          {statusLabel(phase)}
+          <span>{tx('Nuance Labs video')}</span>
+        </p>
+        <div className="lp-ruby-stage">
+          <div className="lp-ruby-video">
+            <video ref={videoRef} autoPlay playsInline muted />
+            <video ref={selfViewRef} className={`lp-ruby-self${phase === 'live' || phase === 'connecting' ? '' : ' is-hidden'}`} autoPlay playsInline muted />
+            <audio ref={audioRef} autoPlay />
+            {!hasVideo && phase !== 'connecting' ? (
+              <p className="lp-ruby-video-idle">{tx('Start a video call to see Ruby live.')}</p>
+            ) : null}
+            {phase === 'connecting' ? <p className="lp-connecting">{tx('Connecting… Ruby can take up to about 30 seconds to appear.')}</p> : null}
+          </div>
+          <div className="lp-ruby-controls">
+            {!live ? (
+              <button type="button" className="lp-btn lp-btn-ruby" onClick={start}>{tx('Start Video Call')}</button>
+            ) : (
+              <>
+                <button type="button" className="lp-btn" onClick={() => {
+                  const conversation = conversationRef.current
+                  if (!conversation?.user) return
+                  if (micOn) conversation.user.muteAudio?.()
+                  else conversation.user.unmuteAudio?.()
+                  setMicOn(!micOn)
+                }}>{micOn ? tx('Mute') : tx('Unmute mic')}</button>
+                <button type="button" className="lp-btn" onClick={() => {
+                  const conversation = conversationRef.current
+                  if (!conversation?.user) return
+                  if (camOn) conversation.user.disableVideo?.()
+                  else conversation.user.enableVideo?.()
+                  setCamOn(!camOn)
+                }}>{camOn ? tx('Camera off') : tx('Camera on')}</button>
+                <button type="button" className="lp-btn lp-btn-ruby" onClick={hangUp}>{tx('End Call')}</button>
+              </>
+            )}
+          </div>
+        </div>
+        <p className="lp-fine">{tx('Ruby is an AI assistant, not a person.')}</p>
+      </section>
 
       <form className="lp-prefs" onSubmit={savePrefs}>
         <label>{tx('Dollar limit')}
@@ -233,41 +316,6 @@ export function RubyWorkspace() {
         </label>
         <button type="submit" className="lp-btn">{tx('Save search facts')}</button>
       </form>
-
-      <div className="lp-ruby-stage">
-        <div className="lp-ruby-video">
-          {phase === 'preview' ? (
-            <div className="lp-ruby-preview-face" aria-hidden="true">{tx('Ruby · AI preview')}</div>
-          ) : (
-            <video ref={videoRef} autoPlay playsInline muted={false} />
-          )}
-          <audio ref={audioRef} autoPlay />
-          {phase === 'connecting' ? <p className="lp-connecting">{tx('Connecting… Ruby can take up to about 30 seconds to appear.')}</p> : null}
-        </div>
-        <div className="lp-ruby-controls">
-          {!live ? (
-            <button type="button" className="lp-btn lp-btn-ruby" onClick={start}>{tx('Talk to Ruby')}</button>
-          ) : (
-            <>
-              <button type="button" className="lp-btn" onClick={() => {
-                const conversation = conversationRef.current
-                if (!conversation?.user) return
-                if (micOn) conversation.user.muteAudio?.()
-                else conversation.user.unmuteAudio?.()
-                setMicOn(!micOn)
-              }}>{micOn ? tx('Mute mic') : tx('Unmute mic')}</button>
-              <button type="button" className="lp-btn" onClick={() => {
-                const conversation = conversationRef.current
-                if (!conversation?.user) return
-                if (camOn) conversation.user.disableVideo?.()
-                else conversation.user.enableVideo?.()
-                setCamOn(!camOn)
-              }}>{camOn ? tx('Camera off') : tx('Camera on')}</button>
-              <button type="button" className="lp-btn lp-btn-ruby" onClick={hangUp}>{tx('Hang up')}</button>
-            </>
-          )}
-        </div>
-      </div>
 
       {phase === 'preview' ? (
         <div className="lp-preview-tools">

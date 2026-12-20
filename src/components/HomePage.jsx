@@ -8,20 +8,39 @@ const VOUCHER_LINKS = [
   { href: '#/listing-check', title: 'Listing checker', detail: 'Paste a listing and check rent, fees, and scam signals.' },
 ]
 
+const HOW_STEPS = [
+  {
+    n: '1',
+    title: 'Talk to Ruby live',
+    detail: 'Set your monthly rent limit and bedroom count in a quick voice or video session.',
+  },
+  {
+    n: '2',
+    title: 'She checks listings for you',
+    detail: 'Paste any listing link or browse matching listings; Ruby flags what fits your budget.',
+  },
+  {
+    n: '3',
+    title: 'One-tap landlord outreach',
+    detail: 'Ruby writes tailored landlord inquiries and holds every message in your Approve queue until you tap send.',
+  },
+]
+
 export function HomePage() {
   return (
     <div className="lp-home">
       <section className="lp-hero" aria-labelledby="home-title">
         <div className="lp-hero-inner">
           <div className="lp-hero-copy">
-            <p className="lp-kicker">{tx('Ruby · AI apartment hunter')}</p>
-            <h1 id="home-title">{tx('Meet Ruby — your AI apartment hunter')}</h1>
+            <p className="lp-kicker">{tx('Ruby · Live voice & video AI apartment hunter')}</p>
+            <h1 id="home-title">{tx('Ruby is your live voice & video AI apartment hunter')}</h1>
             <p className="lp-lede">
-              {tx('Stop spending nights and weekends chasing listings and unanswered landlord emails. Give Ruby your budget and bedroom count, talk with her live, and send a landlord inquiry with one tap.')}
+              {tx('Tell her your budget and bedrooms. She checks listings and writes your landlord messages. You send them with one tap.')}
             </p>
+            <p className="lp-hero-price">{RUBY_PRICE_LABEL} · {RUBY_MINUTES_PER_MONTH} {tx('live minutes/month')}</p>
             <div className="lp-hero-actions">
               <a className="lp-btn lp-btn-ruby" href="#/pricing">{tx('Start with Ruby — $19/mo')}</a>
-              <a className="lp-btn lp-btn-ghost" href="#/ruby">{tx('Meet Ruby')}</a>
+              <a className="lp-btn lp-btn-ghost" href="#/ruby">{tx('Start Video Call')}</a>
             </div>
             <p className="lp-hero-secondary">
               <a href="#/tools">{tx('Free renter tools')}</a>
@@ -59,6 +78,21 @@ export function HomePage() {
         </div>
       </section>
 
+      <section className="lp-how-strip" aria-labelledby="how-title">
+        <div className="lp-band-inner">
+          <h2 id="how-title">{tx('How Ruby works')}</h2>
+          <ol className="lp-how">
+            {HOW_STEPS.map((step) => (
+              <li key={step.n}>
+                <span className="lp-how-n" aria-hidden="true">{step.n}</span>
+                <strong>{tx(step.title)}</strong>
+                <span>{tx(step.detail)}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
       <section className="lp-band" aria-labelledby="tiers-title">
         <div className="lp-band-inner">
           <h2 id="tiers-title">{tx('Ruby hunts. You tap Approve.')}</h2>
@@ -79,27 +113,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="lp-band lp-band-alt" aria-labelledby="how-title">
-        <div className="lp-band-inner">
-          <h2 id="how-title">{tx('How Ruby works')}</h2>
-          <ol className="lp-how">
-            <li>
-              <strong>{tx('Share two facts')}</strong>
-              <span>{tx('Your monthly dollar limit and bedroom count. That is all Ruby needs to start.')}</span>
-            </li>
-            <li>
-              <strong>{tx('Talk live')}</strong>
-              <span>{tx('Use your 30 live minutes to search listings and ask questions.')}</span>
-            </li>
-            <li>
-              <strong>{tx('Tap Approve')}</strong>
-              <span>{tx('Ruby drafts the landlord note. You decide whether it goes out.')}</span>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section className="lp-band" aria-labelledby="voucher-resources-title">
+      <section className="lp-band lp-band-alt" aria-labelledby="voucher-resources-title">
         <div className="lp-band-inner">
           <p className="lp-kicker">{tx('Separate self-serve section')}</p>
           <h2 id="voucher-resources-title">{tx('Voucher Resources')}</h2>

@@ -2,7 +2,9 @@ import { openAuth } from './auth.js'
 import { accountKey, sessionRevoked } from './accounts.js'
 import {
   NUANCE_API,
+  isRubyCompEmail,
   nuanceConfigured,
+  nuancePersonaId,
   publicRubyConfig,
   rubyFromEmail,
   rubySecondsCap,
@@ -46,18 +48,49 @@ function bookId(auth, preview) {
   return ''
 }
 
-async function mintNuanceToken({ env, endUserId, maxSessionSeconds, fetchImpl }) {
+function nuanceApiMessage(status, data) {
+  const detail = typeof data?.detail === 'string'
+    ? data.detail
+    : typeof data?.message === 'string'
+      ? data.message
+      : typeof data?.error === 'string'
+        ? data.error
+        : ''
+  const code = typeof data?.code === 'string' ? data.code : ''
+  const parts = [`Nuance Labs session token failed (${status || 502})`]
+  if (code) parts.push(code)
+  if (detail) parts.push(detail)
+  if (!code && !detail && data && typeof data === 'object' && Object.keys(data).length) {
+    parts.push(JSON.stringify(data))
+  }
+  return parts.join(': ')
+}
+
+function rubyAccessActive(state, auth, env) {
+  if (state?.subscriptionStatus === 'active') return true
+  return Boolean(auth?.signedIn && isRubyCompEmail(auth.email, env))
+}
+
+async function mintNuanceToken({ env, endUserId, fetchImpl }) {
   const response = await fetchImpl(`${NUANCE_API}/session-tokens`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${env.NUANCE_API_KEY}`,
       'content-type': 'application/json',
     },
-    body: JSON.stringify(nuanceSessionBody({ endUserId, maxSessionSeconds })),
+    body: JSON.stringify(nuanceSessionBody({
+      endUserId,
+      personaId: nuancePersonaId(env),
+    })),
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok || !data.token) {
-    return { ok: false, status: response.status || 502, message: 'Ruby could not start a live session. Try again in a moment.' }
+    return {
+      ok: false,
+      status: response.status || 502,
+      message: nuanceApiMessage(response.status, data),
+      nuance: data,
+    }
   }
   return { ok: true, token: data.token, expiresAt: data.expires_at, warnings: data.warnings || [] }
 }
@@ -113,7 +146,7 @@ export async function handleRubyApi({
       ...config,
       signedIn: auth.signedIn,
       email: auth.email || '',
-      subscribed: state?.subscriptionStatus === 'active',
+      subscribed: rubyAccessActive(state, auth, env),
       remainingSeconds: state ? remainingSeconds(state, cap, now) : cap,
       secondsUsed: state?.secondsUsed || 0,
       dollarLimit: state?.dollarLimit || '',
@@ -183,7 +216,7 @@ export async function handleRubyApi({
     const remaining = remainingSeconds(state, cap, now)
 
     if (!preview) {
-      if (state.subscriptionStatus !== 'active') {
+      if (!rubyAccessActive(state, auth, env)) {
         return json(402, { error: 'subscription_required', message: 'Ruby is a paid plan. Open Pricing to start.', remainingSeconds: remaining }, auth.cookies)
       }
       if (remaining <= 0) {
@@ -194,7 +227,7 @@ export async function handleRubyApi({
     const maxSessionSeconds = Math.max(30, remaining || cap)
     await store.startSession(id, { startedAt: now.getTime(), capSeconds: maxSessionSeconds })
 
-    if (preview || !nuanceConfigured(env)) {
+    if (!nuanceConfigured(env)) {
       return json(200, {
         preview: true,
         token: null,
@@ -207,18 +240,22 @@ export async function handleRubyApi({
     const minted = await mintNuanceToken({
       env,
       endUserId: id.replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 128) || 'leasepath-user',
-      maxSessionSeconds,
       fetchImpl,
     })
     if (!minted.ok) {
       await store.addUsage(id, 0, cap, now)
-      return json(502, { error: 'nuance', message: minted.message }, auth.cookies)
+      return json(minted.status >= 400 ? minted.status : 502, {
+        error: 'nuance',
+        message: minted.message,
+        nuance: minted.nuance || null,
+      }, auth.cookies)
     }
     return json(200, {
       preview: false,
       token: minted.token,
       remainingSeconds: remaining,
       maxSessionSeconds,
+      personaId: nuancePersonaId(env),
     }, auth.cookies)
   }
 

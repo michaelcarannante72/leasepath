@@ -18,6 +18,7 @@ function serverEnv(config) {
     key: pick('XAI_API_KEY'),
     secret: pick('LEASEPATH_AUTH_SECRET'),
     googleClientId: pick('GOOGLE_CLIENT_ID'),
+    XAI_API_KEY: pick('XAI_API_KEY'),
     NUANCE_API_KEY: pick('NUANCE_API_KEY'),
     NUANCE_PERSONA_ID: pick('NUANCE_PERSONA_ID') || 'mira',
     RUBY_COMP_EMAILS: pick('RUBY_COMP_EMAILS'),

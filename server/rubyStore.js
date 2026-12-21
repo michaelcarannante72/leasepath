@@ -1,9 +1,14 @@
-const PROGRAM_KEYS = /program|hasa|cityfheps|section\s*8|fheps|voucherType|voucher_program/i
+const PROGRAM_KEYS = /program|hasa|cityfheps|section\s*8|fheps|voucher/i
+const PROGRAM_WORDS = /\b(hasa|cityfheps|city\s*fheps|section\s*8|fheps|housing\s+voucher|voucher)\b/gi
+
+export const RUBY_BOROUGHS = ['Manhattan', 'Brooklyn', 'Queens', 'Bronx', 'Staten Island']
 
 export function emptyRubyState() {
   return {
     dollarLimit: '',
     bedrooms: '',
+    boroughs: [],
+    neighborhoods: '',
     subscriptionStatus: 'none',
     stripeCustomerId: '',
     stripeSubscriptionId: '',
@@ -14,17 +19,39 @@ export function emptyRubyState() {
   }
 }
 
+export function sanitizeBoroughs(input) {
+  const list = Array.isArray(input) ? input : []
+  return [...new Set(list.map((name) => String(name || '').trim()).filter((name) => RUBY_BOROUGHS.includes(name)))]
+}
+
+export function sanitizeNeighborhoods(input) {
+  return String(input || '')
+    .replace(PROGRAM_WORDS, ' ')
+    .replace(/[^\w\s,.'/-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 160)
+}
+
 export function sanitizePrefs(input) {
   const source = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
-  const dollarLimit = String(source.dollarLimit || '').replace(/[^\d]/g, '').slice(0, 6)
+  const dollarLimit = String(source.dollarLimit || source.monthlyBudget || '').replace(/[^\d]/g, '').slice(0, 6)
   const bedroomsRaw = String(source.bedrooms || '').trim().toLowerCase()
   const bedrooms = /^(studio|[0-4])$/.test(bedroomsRaw) ? bedroomsRaw : ''
-  return { dollarLimit, bedrooms }
+  return {
+    dollarLimit,
+    bedrooms,
+    boroughs: sanitizeBoroughs(source.boroughs),
+    neighborhoods: sanitizeNeighborhoods(source.neighborhoods),
+  }
 }
 
 export function prefsContainProgram(input) {
   if (!input || typeof input !== 'object') return false
-  return Object.keys(input).some((key) => PROGRAM_KEYS.test(key))
+  return Object.keys(input).some((key) => {
+    if (String(key).toLowerCase() === 'mentionvoucher') return false
+    return PROGRAM_KEYS.test(key)
+  })
 }
 
 function monthKey(now = new Date()) {
@@ -66,6 +93,8 @@ export function createMemoryRubyStore() {
       const clean = sanitizePrefs(prefs)
       state.dollarLimit = clean.dollarLimit
       state.bedrooms = clean.bedrooms
+      state.boroughs = clean.boroughs
+      state.neighborhoods = clean.neighborhoods
       return write(id, state)
     },
     async setSubscription(id, patch) {

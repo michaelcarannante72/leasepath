@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { tx } from '../i18nAuto.js'
 import { openAccount } from '../landing.js'
 import { RUBY_WELCOME, rubyFetch } from '../rubyProduct.js'
+import { listingEmail, readLocalSearch, serverSearchPayload } from '../rubyIntake.js'
 import { ApproveQueue } from './ApproveQueue.jsx'
 import { RubyIntake } from './RubyIntake.jsx'
 
@@ -25,6 +26,12 @@ export function RubyWorkspace() {
   const [pastedText, setPastedText] = useState('')
   const [trialConsent, setTrialConsent] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [searchMessage, setSearchMessage] = useState('')
+  const [listings, setListings] = useState([])
+  const [draftNotes, setDraftNotes] = useState({})
+  const [mentionVoucher, setMentionVoucher] = useState(false)
+  const [draftingId, setDraftingId] = useState('')
 
   const refresh = async () => {
     const { data } = await rubyFetch('/api/ruby/status')
@@ -205,10 +212,11 @@ export function RubyWorkspace() {
     else startLive()
   }
 
-  const savePrefs = async () => {
+  const savePrefs = async (places) => {
+    const local = places || readLocalSearch()
     const { data } = await rubyFetch('/api/ruby/prefs', {
       method: 'POST',
-      body: JSON.stringify({ dollarLimit, bedrooms }),
+      body: JSON.stringify(serverSearchPayload({ dollarLimit, bedrooms, local })),
     })
     if (data.ok) {
       refresh()
@@ -218,9 +226,79 @@ export function RubyWorkspace() {
     return false
   }
 
+  const findApartments = async (extra = {}) => {
+    if (!String(dollarLimit || '').replace(/[^\d]/g, '') || !bedrooms) {
+      const message = tx('Save a monthly rent budget and bedroom size first.')
+      setSearchMessage(message)
+      return message
+    }
+    setSearching(true)
+    setSearchMessage('')
+    setError('')
+    try {
+      const local = readLocalSearch()
+      const { response, data } = await rubyFetch('/api/ruby/search', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...serverSearchPayload({ dollarLimit, bedrooms, local }),
+          ...extra,
+        }),
+      })
+      if (response.status === 401) {
+        const message = data.message || tx('Sign in to search with Ruby.')
+        setListings([])
+        setSearchMessage(message)
+        return message
+      }
+      const next = Array.isArray(data.results) ? data.results.filter((row) => !row.live || row.url) : []
+      const message = data.message || (response.ok ? tx('Search finished.') : tx('Ruby could not finish that apartment search. Try again in a moment.'))
+      setListings(next)
+      setSearchMessage(message)
+      return message
+    } catch {
+      const message = tx('Ruby could not finish that apartment search. Try again in a moment.')
+      setListings([])
+      setSearchMessage(message)
+      return message
+    } finally {
+      setSearching(false)
+    }
+  }
+
+  const draftListing = async (listing) => {
+    if (!listing?.url) return
+    setDraftingId(listing.id || listing.url)
+    setError('')
+    try {
+      const { data } = await rubyFetch('/api/ruby/inquiries', {
+        method: 'POST',
+        body: JSON.stringify({
+          listingTitle: listing.title,
+          listingUrl: listing.url,
+          bedrooms: listing.bedrooms || bedrooms,
+          askingRent: listing.rent || '',
+          dollarLimit,
+          landlordEmail: listingEmail(listing.contact),
+          note: draftNotes[listing.id || listing.url] || '',
+          mentionVoucher: mentionVoucher === true,
+        }),
+      })
+      if (data.ok) {
+        setSearchMessage(data.message || tx('Draft queued. Nothing is sent until you tap Approve.'))
+        window.dispatchEvent(new Event('leasepath:inquiries'))
+      } else {
+        setError(data.message || tx('That draft could not be written.'))
+      }
+    } catch {
+      setError(tx('That draft could not be written.'))
+    } finally {
+      setDraftingId('')
+    }
+  }
+
   const previewSearch = async () => {
-    const result = await runTool('search_apartments', { dollarLimit, bedrooms, pastedText })
-    addLine('ruby', result.message || tx('Search finished.'))
+    const message = await findApartments(pastedText ? { pastedText } : {})
+    addLine('ruby', message || tx('Search finished.'))
   }
 
   const previewQueue = async () => {
@@ -346,8 +424,72 @@ export function RubyWorkspace() {
           onBudget={setDollarLimit}
           onBedrooms={setBedrooms}
           onSaveServer={savePrefs}
+          onPlaces={savePrefs}
         />
       </div>
+
+      <section className="lp-ruby-results" aria-labelledby="ruby-results-title">
+        <h2 id="ruby-results-title">{tx('NYC apartments')}</h2>
+        <p className="lp-fine">{tx('Ruby is an AI apartment hunter. She looks up current public listings that fit your budget, bedrooms, and neighborhoods. Open each link and confirm the apartment yourself.')}</p>
+        <div className="lp-hero-actions">
+          <button type="button" className="lp-btn lp-btn-ruby" onClick={() => findApartments()} disabled={searching}>
+            {searching ? tx('Searching current NYC listings…') : tx('Find NYC apartments now')}
+          </button>
+        </div>
+        {searchMessage ? <p className="lp-ruby-search-status" role="status">{searchMessage}</p> : null}
+        {listings.length ? (
+          <ul className="lp-ruby-listing-list">
+            {listings.map((listing) => {
+              const key = listing.id || listing.url
+              return (
+                <li key={key} className="lp-ruby-listing-card">
+                  <p className="lp-ruby-card-label">{listing.live ? tx('Live web search result') : (listing.label || tx('Listing'))}</p>
+                  <strong>{listing.title}</strong>
+                  <p>
+                    {[listing.neighborhood, listing.borough, listing.address].filter(Boolean).join(' · ')}
+                    {listing.rent ? ` · $${listing.rent}/mo` : ''}
+                    {listing.bedrooms ? ` · ${listing.bedrooms === 'studio' ? tx('Studio') : `${listing.bedrooms}BR`}` : ''}
+                  </p>
+                  {listing.summary ? <p>{listing.summary}</p> : null}
+                  {listing.source ? <p className="lp-fine">{tx('Source')}: {listing.source}</p> : null}
+                  {listing.contact ? <p className="lp-fine">{tx('Public contact')}: {listing.contact}</p> : null}
+                  {listing.url ? (
+                    <p>
+                      <a href={listing.url} target="_blank" rel="noopener noreferrer">{tx('Open listing')}</a>
+                    </p>
+                  ) : null}
+                  <label>
+                    {tx('Optional note for the landlord draft')}
+                    <textarea
+                      rows={2}
+                      value={draftNotes[key] || ''}
+                      onChange={(event) => setDraftNotes((rows) => ({ ...rows, [key]: event.target.value.slice(0, 400) }))}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="lp-btn"
+                    disabled={draftingId === key}
+                    onClick={() => draftListing(listing)}
+                  >
+                    {tx('Draft landlord message')}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        ) : null}
+        {listings.length ? (
+          <label className="lp-intake-check">
+            <input
+              type="checkbox"
+              checked={mentionVoucher}
+              onChange={(event) => setMentionVoucher(event.target.checked)}
+            />
+            {tx('Mention in the draft that I have a housing voucher. This stays optional and is not stored as a program name.')}
+          </label>
+        ) : null}
+      </section>
 
       {phase === 'preview' ? (
         <div className="lp-preview-tools">

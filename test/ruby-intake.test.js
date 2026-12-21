@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { bedroomChoice, bedroomLabel, emptyLocalSearch, readLocalSearch, writeLocalSearch } from '../src/rubyIntake.js'
+import { bedroomChoice, bedroomLabel, emptyLocalSearch, readLocalSearch, serverSearchPayload, writeLocalSearch } from '../src/rubyIntake.js'
 import { readFileSync } from 'node:fs'
 
 test('Ruby local search keeps voucher answers on the device and never invents a server field', () => {
@@ -25,6 +25,17 @@ test('Ruby local search keeps voucher answers on the device and never invents a 
   writeLocalSearch({ hasVoucher: false, voucherProgram: 'HASA', boroughs: ['Queens'] }, storage)
   assert.equal(readLocalSearch(storage).hasVoucher, false)
   assert.equal(readLocalSearch(storage).voucherProgram, '')
+  assert.deepEqual(serverSearchPayload({
+    dollarLimit: '2500',
+    bedrooms: '1',
+    local: readLocalSearch(storage),
+  }), {
+    dollarLimit: '2500',
+    monthlyBudget: '2500',
+    bedrooms: '1',
+    boroughs: ['Queens'],
+    neighborhoods: '',
+  })
 })
 
 test('bedroom choices stay within the existing studio-to-4 server model', () => {
@@ -33,6 +44,6 @@ test('bedroom choices stay within the existing studio-to-4 server model', () => 
   assert.equal(bedroomChoice('3+'), '3')
   assert.equal(bedroomLabel('4'), '3BR+')
   const workspace = readFileSync(new URL('../src/components/RubyWorkspace.jsx', import.meta.url), 'utf8')
-  assert.match(workspace, /JSON.stringify\(\{ dollarLimit, bedrooms \}\)/)
+  assert.match(workspace, /serverSearchPayload\(\{ dollarLimit, bedrooms, local \}\)/)
   assert.doesNotMatch(workspace, /voucherProgram|hasVoucher/)
 })

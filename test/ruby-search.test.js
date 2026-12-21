@@ -5,9 +5,14 @@ import { draftInquiry } from '../server/rubyInquiry.js'
 import {
   FAST_SEARCH_MODEL,
   SEARCH_TIMEOUT_MS,
+  LISTING_LIVENESS_TIMEOUT_MS,
   buildApartmentSearchRequest,
+  checkListingLiveness,
+  filterActiveListings,
   filterLiveListings,
   isListingUrl,
+  listingPageLooksGone,
+  listingTextLooksUnavailable,
   parseSearchPayload,
   replyText,
   searchApartments,
@@ -28,6 +33,8 @@ test('live search uses the fast non-reasoning model, a 20s timeout, and an env o
   assert.equal(request.model, 'grok-custom-fast')
   const prompt = JSON.stringify(request)
   assert.match(prompt, /4 to 6/)
+  assert.match(prompt, /currently active, recently posted/)
+  assert.match(prompt, /off-market, rented, leased, unavailable/)
   assert.doesNotMatch(prompt, /guaranteed|eligible|qualify|\bapproved\b/i)
 })
 
@@ -118,27 +125,30 @@ test('live search posts to xAI and never forwards a voucher program', async () =
     neighborhoods: 'Astoria',
     apiKey: 'xai-test-key',
     fetchImpl: async (url, options) => {
-      captured = { url, options, body: JSON.parse(options.body) }
-      return {
-        ok: true,
-        status: 200,
-        json: async () => ({
-          output_text: JSON.stringify({
-            listings: [{
-              title: 'Astoria studio',
-              address: '30-10 Example St',
-              neighborhood: 'Astoria',
-              borough: 'Queens',
-              monthlyRent: 2400,
-              bedrooms: 'studio',
-              sourceSite: 'StreetEasy',
-              listingUrl: 'https://streeteasy.com/rental/studio-1',
-              summary: 'Studio near the train.',
-              contact: '',
-            }],
+      if (String(url).includes('api.x.ai')) {
+        captured = { url, options, body: JSON.parse(options.body) }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            output_text: JSON.stringify({
+              listings: [{
+                title: 'Astoria studio',
+                address: '30-10 Example St',
+                neighborhood: 'Astoria',
+                borough: 'Queens',
+                monthlyRent: 2400,
+                bedrooms: 'studio',
+                sourceSite: 'StreetEasy',
+                listingUrl: 'https://streeteasy.com/rental/studio-1',
+                summary: 'Studio near the train.',
+                contact: '',
+              }],
+            }),
           }),
-        }),
+        }
       }
+      return { ok: false, status: 403, text: async () => 'blocked' }
     },
   })
   assert.equal(captured.url, 'https://api.x.ai/v1/responses')
@@ -247,7 +257,8 @@ test('browser search payload and server prefs never carry voucher answers', asyn
     store,
     ip: 'preview',
     env: { XAI_API_KEY: 'xai-test-key' },
-    fetchImpl: async (_url, options) => {
+    fetchImpl: async (url, options) => {
+      if (!String(url).includes('api.x.ai')) return { ok: false, status: 403, text: async () => '' }
       const body = JSON.parse(options.body)
       assert.doesNotMatch(JSON.stringify(body), /CityFHEPS|HASA|voucherProgram|hasVoucher/)
       return {
@@ -377,4 +388,123 @@ test('a slow live search fails fast and still returns LeasePath listings', async
   assert.equal(result.results.length, 1)
   assert.equal(result.listings[0].neighborhood, 'Astoria')
   assert.equal(result.listings[0].source, 'leasepath')
+})
+
+test('active-listing filter drops rented snippets and keeps blocked listing pages', async () => {
+  assert.equal(LISTING_LIVENESS_TIMEOUT_MS, 2_000)
+  assert.equal(listingTextLooksUnavailable('Sunny 1BR — already rented'), true)
+  assert.equal(listingTextLooksUnavailable('This listing is no longer available'), true)
+  assert.equal(listingTextLooksUnavailable('Off-market studio in Astoria'), true)
+  assert.equal(listingTextLooksUnavailable('Sunny 1BR in Park Slope'), false)
+  assert.equal(listingPageLooksGone('<title>Listing not found</title><p>Sorry</p>'), true)
+  assert.equal(listingPageLooksGone('<title>1BR for rent</title><p>Available now</p>'), false)
+
+  const mixed = filterLiveListings([
+    {
+      title: 'Park Slope 1BR — rented',
+      neighborhood: 'Park Slope',
+      borough: 'Brooklyn',
+      monthlyRent: 3000,
+      bedrooms: '1',
+      listingUrl: 'https://streeteasy.com/rental/gone-1',
+      summary: 'Was a nice unit.',
+    },
+    {
+      title: 'Park Slope 1BR still listed',
+      neighborhood: 'Park Slope',
+      borough: 'Brooklyn',
+      monthlyRent: 3000,
+      bedrooms: '1',
+      listingUrl: 'https://streeteasy.com/rental/live-1',
+      summary: 'One bedroom near the park.',
+      snippet: 'Available now',
+    },
+  ], { dollarLimit: 3200, bedrooms: '1' })
+  assert.equal(mixed.length, 1)
+  assert.equal(mixed[0].url, 'https://streeteasy.com/rental/live-1')
+
+  const gone = await checkListingLiveness('https://streeteasy.com/rental/missing', async () => ({
+    ok: false,
+    status: 404,
+    text: async () => 'Not Found',
+  }))
+  assert.equal(gone.keep, false)
+
+  const blocked = await checkListingLiveness('https://streeteasy.com/rental/live-1', async () => ({
+    ok: false,
+    status: 403,
+    text: async () => 'Forbidden',
+  }))
+  assert.equal(blocked.keep, true)
+
+  const timedOut = await checkListingLiveness('https://www.zillow.com/homedetails/1', async () => {
+    const error = new Error('The operation was aborted due to timeout')
+    error.name = 'TimeoutError'
+    throw error
+  })
+  assert.equal(timedOut.keep, true)
+
+  const kept = await filterActiveListings([
+    { url: 'https://streeteasy.com/rental/missing', title: 'Missing' },
+    { url: 'https://www.apartments.com/nyc/unit-12', title: 'Blocked but live' },
+    { url: 'https://www.zillow.com/homedetails/1', title: 'Timeout keep' },
+  ], async (url) => {
+    if (String(url).includes('missing')) return { ok: false, status: 404, text: async () => 'gone' }
+    if (String(url).includes('apartments.com')) return { ok: false, status: 403, text: async () => 'nope' }
+    const error = new Error('timeout')
+    error.name = 'TimeoutError'
+    throw error
+  })
+  assert.deepEqual(kept.map((row) => row.title), ['Blocked but live', 'Timeout keep'])
+})
+
+test('live search drops a 404 listing and keeps a 403 StreetEasy page', async () => {
+  const result = await searchApartments({
+    dollarLimit: '3200',
+    bedrooms: '1',
+    apiKey: 'xai-test-key',
+    fetchImpl: async (url) => {
+      if (String(url).includes('api.x.ai')) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            output_text: JSON.stringify({
+              listings: [
+                {
+                  title: 'Gone unit',
+                  neighborhood: 'Park Slope',
+                  borough: 'Brooklyn',
+                  monthlyRent: 3000,
+                  bedrooms: '1',
+                  sourceSite: 'StreetEasy',
+                  listingUrl: 'https://streeteasy.com/rental/gone-404',
+                  summary: 'A one bedroom.',
+                  contact: '',
+                  address: '1 Example Ave',
+                },
+                {
+                  title: 'Live Park Slope 1BR',
+                  neighborhood: 'Park Slope',
+                  borough: 'Brooklyn',
+                  monthlyRent: 3100,
+                  bedrooms: '1',
+                  sourceSite: 'StreetEasy',
+                  listingUrl: 'https://streeteasy.com/rental/live-403',
+                  summary: 'A one bedroom near the park.',
+                  contact: '',
+                  address: '2 Example Ave',
+                },
+              ],
+            }),
+          }),
+        }
+      }
+      if (String(url).includes('gone-404')) return { ok: false, status: 404, text: async () => 'Not Found' }
+      return { ok: false, status: 403, text: async () => 'Forbidden' }
+    },
+  })
+  assert.equal(result.ok, true)
+  assert.equal(result.results.length, 1)
+  assert.equal(result.results[0].url, 'https://streeteasy.com/rental/live-403')
 })

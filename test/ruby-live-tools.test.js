@@ -100,6 +100,8 @@ test('RubyWorkspace paints live tool results, prefs, and the Approve queue durin
   assert.match(workspace, /leasepath:inquiries/)
   assert.match(workspace, /setCallNotes\(callNotesSnapshot\(callRef\.current\)\)/)
   assert.match(workspace, /<RubyCallNotes/)
+  assert.match(workspace, /RubyVideoCall/)
+  assert.match(workspace, /rubyCallUsesFullscreen/)
   assert.match(workspace, /Open listing/)
   assert.match(workspace, /Draft landlord message/)
   assert.doesNotMatch(workspace, /voucherProgram|hasVoucher/)

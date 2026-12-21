@@ -12,9 +12,11 @@ import {
   prefsFromTool,
   searchMessageFrom,
 } from '../rubyLiveTools.js'
+import { rubyCallHidesChrome, rubyCallUsesFullscreen } from '../rubyCallUi.js'
 import { ApproveQueue } from './ApproveQueue.jsx'
 import { RubyCallNotes } from './RubyCallNotes.jsx'
 import { RubyIntake } from './RubyIntake.jsx'
+import { RubyVideoCall } from './RubyVideoCall.jsx'
 
 const TRIAL_CONSENT = 'I understand my 72-hour free trial automatically converts to $19/month unless I cancel before it ends'
 const TRIAL_DISCLOSURE = 'After the 72-hour (3-day) free trial ends, you will be automatically charged $19/month unless you cancel before the trial ends. You can cancel online anytime in one click.'
@@ -45,6 +47,10 @@ export function RubyWorkspace() {
   const [mentionVoucher, setMentionVoucher] = useState(false)
   const [draftingId, setDraftingId] = useState('')
   const [callNotes, setCallNotes] = useState(null)
+  const [selfViewOn, setSelfViewOn] = useState(true)
+  const [desktopFullscreen, setDesktopFullscreen] = useState(false)
+  const [listingsOpen, setListingsOpen] = useState(false)
+  const [viewportWidth, setViewportWidth] = useState(() => (typeof window === 'undefined' ? 390 : window.innerWidth))
   const callRef = useRef({
     dollarLimit: '',
     bedrooms: '1',
@@ -145,6 +151,12 @@ export function RubyWorkspace() {
     }
   }, [rememberCall])
 
+  useEffect(() => {
+    const onResize = () => setViewportWidth(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
   const addLine = (role, text) => {
     if (!text) return
     setTranscript((rows) => [...rows, { role, text }])
@@ -170,6 +182,7 @@ export function RubyWorkspace() {
         setSearchMessage(message)
         rememberCall({ listings: next, searched: true, message })
         applyPrefs(args, data)
+        if (next.length) setListingsOpen(false)
         return compactVoiceSearch({ ...data, message })
       } catch {
         const message = tx(RUBY_SEARCH_FAILED)
@@ -204,6 +217,9 @@ export function RubyWorkspace() {
     startedAt.current = 0
     setHasVideo(false)
     setPhase('ended')
+    setDesktopFullscreen(false)
+    setListingsOpen(false)
+    setSelfViewOn(true)
     setCallNotes(callNotesSnapshot(callRef.current))
     refresh().catch(() => {})
   }
@@ -227,6 +243,9 @@ export function RubyWorkspace() {
     setError('')
     setTranscript([])
     setHasVideo(false)
+    setCallNotes(null)
+    setListingsOpen(false)
+    setSelfViewOn(true)
     try {
       const latest = await rubyFetch('/api/ruby/status')
       const remaining = latest.data.remainingSeconds ?? (latest.data.minutesPerMonth || 30) * 60
@@ -416,7 +435,32 @@ export function RubyWorkspace() {
   }
 
   const live = phase === 'live' || phase === 'connecting' || phase === 'preview'
+  const fullscreenCall = rubyCallUsesFullscreen({ phase, viewportWidth, desktopFullscreen })
+  const hideChrome = rubyCallHidesChrome({ phase, viewportWidth, desktopFullscreen })
   const canTalk = Boolean(status?.subscribed || status?.preview)
+  const desktopCanExpand = viewportWidth > 1023
+
+  useEffect(() => {
+    attachTracks(conversationRef.current)
+  }, [fullscreenCall, phase, selfViewOn])
+
+  useEffect(() => {
+    const app = document.querySelector('.app')
+    app?.classList.toggle('is-ruby-call-fullscreen', hideChrome)
+    document.body.classList.toggle('is-ruby-call-fullscreen', hideChrome)
+    return () => {
+      app?.classList.remove('is-ruby-call-fullscreen')
+      document.body.classList.remove('is-ruby-call-fullscreen')
+    }
+  }, [hideChrome])
+
+  const toggleMic = () => {
+    const conversation = conversationRef.current
+    if (!conversation?.user) return
+    if (micOn) conversation.user.muteAudio?.()
+    else conversation.user.unmuteAudio?.()
+    setMicOn(!micOn)
+  }
 
   const openPortal = async () => {
     const { data } = await rubyFetch('/api/billing/portal', { method: 'POST', body: '{}' })
@@ -452,9 +496,11 @@ export function RubyWorkspace() {
     }
   }
 
+  const afterCall = phase === 'ended' && callNotes
+
   return (
-    <article className="lp-ruby lp-ruby-calm">
-      {phase === 'ended' && callNotes ? (
+    <article className={`lp-ruby lp-ruby-calm${fullscreenCall ? ' is-call-fullscreen' : ''}${afterCall ? ' is-after-call' : ''}`}>
+      {afterCall ? (
         <RubyCallNotes
           notes={callNotes}
           searching={searching}
@@ -463,73 +509,89 @@ export function RubyWorkspace() {
           onDraft={draftListing}
         />
       ) : null}
-      <header className="lp-ruby-head">
-        <div>
-          <h1>{tx('Meet Ruby, your AI apartment hunter')}</h1>
-          <p className="lp-lede">{tx('Tell Ruby your rent budget and neighborhoods on a live video call. She searches NYC apartments and drafts landlord messages for you to approve before anything sends.')}</p>
-        </div>
-      </header>
+      {fullscreenCall || afterCall ? null : (
+        <header className="lp-ruby-head">
+          <div>
+            <h1>{tx('Meet Ruby, your AI apartment hunter')}</h1>
+            <p className="lp-lede">{tx('Tell Ruby your rent budget and neighborhoods on a live video call. She searches NYC apartments and drafts landlord messages for you to approve before anything sends.')}</p>
+          </div>
+        </header>
+      )}
 
       <div className="lp-ruby-meet">
         <section className="lp-call" aria-labelledby="ruby-call-title">
           <h2 id="ruby-call-title" className="lp-visually-hidden">{tx('Live video with Ruby')}</h2>
-          <div className="lp-ruby-stage">
-            <div className="lp-ruby-video">
-              <video ref={videoRef} autoPlay playsInline muted />
-              <video ref={selfViewRef} className={`lp-ruby-self${phase === 'live' || phase === 'connecting' ? '' : ' is-hidden'}`} autoPlay playsInline muted />
-              <audio ref={audioRef} autoPlay />
-              {!hasVideo && phase !== 'connecting' ? (
-                <p className="lp-ruby-video-idle">{tx('Ruby will appear here on the live video call.')}</p>
-              ) : null}
-              {phase === 'connecting' ? <p className="lp-connecting">{tx('Connecting… Ruby can take up to about 30 seconds to appear.')}</p> : null}
-            </div>
-            <div className="lp-ruby-controls">
-              {live ? (
-                <>
-                  <button type="button" className="lp-btn" onClick={() => {
-                    const conversation = conversationRef.current
-                    if (!conversation?.user) return
-                    if (micOn) conversation.user.muteAudio?.()
-                    else conversation.user.unmuteAudio?.()
-                    setMicOn(!micOn)
-                  }}>{micOn ? tx('Mute') : tx('Unmute mic')}</button>
+          {afterCall ? null : (
+            <div className="lp-ruby-stage">
+              <RubyVideoCall
+                videoRef={videoRef}
+                selfViewRef={selfViewRef}
+                audioRef={audioRef}
+                phase={phase}
+                hasVideo={hasVideo}
+                fullscreen={fullscreenCall}
+                spacious={desktopCanExpand}
+                micOn={micOn}
+                selfViewOn={selfViewOn}
+                listings={listings}
+                searching={searching}
+                searchMessage={searchMessage}
+                listingsOpen={listingsOpen}
+                draftingId={draftingId}
+                desktopCanExpand={desktopCanExpand}
+                onToggleMic={toggleMic}
+                onToggleSelfView={() => setSelfViewOn((on) => !on)}
+                onToggleFullscreen={() => setDesktopFullscreen((on) => !on)}
+                onOpenListings={() => setListingsOpen(true)}
+                onCloseListings={() => setListingsOpen(false)}
+                onDraft={draftListing}
+                onHangUp={hangUp}
+              />
+              <div className="lp-ruby-controls">
+                {phase === 'preview' ? (
                   <button type="button" className="lp-btn lp-btn-ruby" onClick={hangUp}>{tx('End Call')}</button>
-                </>
-              ) : canTalk ? (
-                <button type="button" className="lp-btn lp-btn-ruby" onClick={start}>{tx('Start live video with Ruby')}</button>
-              ) : (
-                <div className="lp-trial-box">
-                  <p className="lp-trial-disclosure">{tx(TRIAL_DISCLOSURE)}</p>
-                  {status?.signedIn ? (
-                    <label className="lp-trial-consent">
-                      <input
-                        type="checkbox"
-                        checked={trialConsent}
-                        onChange={(event) => setTrialConsent(event.target.checked)}
-                      />
-                      {tx(TRIAL_CONSENT)}
-                    </label>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="lp-btn lp-btn-ruby"
-                    onClick={startTrial}
-                    disabled={busy || (status?.signedIn && !trialConsent)}
-                  >
-                    {tx('Start 72-hour free trial')}
-                  </button>
-                </div>
-              )}
+                ) : live ? null : canTalk ? (
+                  <button type="button" className="lp-btn lp-btn-ruby" onClick={start}>{tx('Start live video with Ruby')}</button>
+                ) : (
+                  <div className="lp-trial-box">
+                    <p className="lp-trial-disclosure">{tx(TRIAL_DISCLOSURE)}</p>
+                    {status?.signedIn ? (
+                      <label className="lp-trial-consent">
+                        <input
+                          type="checkbox"
+                          checked={trialConsent}
+                          onChange={(event) => setTrialConsent(event.target.checked)}
+                        />
+                        {tx(TRIAL_CONSENT)}
+                      </label>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="lp-btn lp-btn-ruby"
+                      onClick={startTrial}
+                      disabled={busy || (status?.signedIn && !trialConsent)}
+                    >
+                      {tx('Start 72-hour free trial')}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </div>
-          <p className="lp-fine">{tx('Ruby is an AI video agent, not a human broker.')}</p>
-          {status?.subscribed ? (
+          )}
+          {afterCall && canTalk ? (
+            <div className="lp-hero-actions">
+              <button type="button" className="lp-btn lp-btn-ruby" onClick={start}>{tx('Start live video with Ruby')}</button>
+            </div>
+          ) : null}
+          {fullscreenCall ? null : <p className="lp-fine">{tx('Ruby is an AI video agent, not a human broker.')}</p>}
+          {status?.subscribed && !fullscreenCall ? (
             <p className="lp-ruby-cancel">
               <button type="button" className="lp-text-btn" onClick={openPortal}>{tx('Cancel anytime')}</button>
             </p>
           ) : null}
         </section>
 
+        {fullscreenCall || live || afterCall ? null : (
         <RubyIntake
           dollarLimit={dollarLimit}
           bedrooms={bedrooms}
@@ -556,8 +618,10 @@ export function RubyWorkspace() {
             return savePrefs(places)
           }}
         />
+        )}
       </div>
 
+      {fullscreenCall || live || afterCall ? null : (
       <section className="lp-ruby-results" aria-labelledby="ruby-results-title">
         <h2 id="ruby-results-title">{tx('NYC apartments')}</h2>
         <p className="lp-fine">{tx('Ruby is an AI apartment hunter. She looks up current public listings that fit your budget, bedrooms, and neighborhoods. Open each link and confirm the apartment yourself.')}</p>
@@ -620,6 +684,7 @@ export function RubyWorkspace() {
           </label>
         ) : null}
       </section>
+      )}
 
       {phase === 'preview' ? (
         <div className="lp-preview-tools">
@@ -635,7 +700,7 @@ export function RubyWorkspace() {
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
-      {transcript.length ? (
+      {transcript.length && !fullscreenCall && !afterCall ? (
         <section className="lp-transcript" aria-labelledby="transcript-title">
           <h2 id="transcript-title">{tx('What Ruby said')}</h2>
           <ol>

@@ -10,6 +10,8 @@ export const RUBY_TOOLS = [
       properties: {
         dollarLimit: { type: 'integer', description: 'Monthly rent limit in whole dollars.' },
         bedrooms: { type: 'string', description: 'Bedroom size: studio, 1, 2, 3, or 4.' },
+        boroughs: { type: 'array', items: { type: 'string' }, description: 'NYC boroughs such as Brooklyn or Queens.' },
+        neighborhoods: { type: 'string', description: 'NYC neighborhoods, if the renter named any.' },
       },
       required: ['dollarLimit', 'bedrooms'],
     },

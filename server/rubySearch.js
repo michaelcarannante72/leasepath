@@ -1,11 +1,17 @@
-import { MODEL } from './guide.js'
 import { ALLOWLISTED_LISTING_HOSTS } from './rubyConfig.js'
 import { listApproved } from './listings.js'
 import { sanitizeBoroughs, sanitizeNeighborhoods } from './rubyStore.js'
 
-const SEARCH_TIMEOUT_MS = 60_000
-const MAX_RESULTS = 8
+/** Fast non-reasoning model for live-call apartment search. Override with XAI_SEARCH_MODEL. */
+export const FAST_SEARCH_MODEL = 'grok-4-1-fast-non-reasoning'
+export const SEARCH_TIMEOUT_MS = 20_000
+const MAX_RESULTS = 6
 const XAI_RESPONSES_URL = 'https://api.x.ai/v1/responses'
+
+export function searchModelName(override = '') {
+  const named = String(override || '').trim()
+  return named || FAST_SEARCH_MODEL
+}
 
 export const LISTING_SEARCH_SCHEMA = {
   type: 'object',
@@ -182,14 +188,14 @@ function bedroomSearchLabel(bedrooms) {
   return `${beds} bedroom`
 }
 
-export function buildApartmentSearchRequest({ dollarLimit, bedrooms, boroughs = [], neighborhoods = '' }) {
+export function buildApartmentSearchRequest({ dollarLimit, bedrooms, boroughs = [], neighborhoods = '', model = '' }) {
   const limit = Number(String(dollarLimit || '').replace(/[^\d]/g, ''))
   const place = placeLine({ boroughs, neighborhoods })
   const beds = bedroomSearchLabel(bedrooms)
   return {
-    model: MODEL,
+    model: searchModelName(model),
     store: false,
-    max_output_tokens: 4000,
+    max_output_tokens: 1800,
     tools: [{
       type: 'web_search',
       user_location: {
@@ -213,18 +219,16 @@ export function buildApartmentSearchRequest({ dollarLimit, bedrooms, boroughs = 
         role: 'system',
         content: [
           'You are Ruby, an AI apartment hunter for LeasePath. You are not a person or a broker.',
-          'Use web search to find real, current New York City apartment listings that a renter can open right now.',
-          'Return only listings you actually found on the public web, each with a direct http or https listing URL.',
-          'Never invent a listing, rent, address, or URL. If a page is a search results page rather than a specific apartment, skip it.',
+          'Use one quick web search. Return 4 to 6 real, current New York City rental listings a renter can open now.',
+          'Each listing needs a direct http or https URL. Skip search-results pages. Never invent a listing, rent, address, or URL.',
           'Never mention housing voucher programs. Search only by monthly rent, bedrooms, and NYC neighborhoods or boroughs.',
-          'Do not promise a unit, a rent, or a lease.',
+          'Do not promise a unit, a rent, or a lease. Keep summaries to one short sentence.',
           'If a public listing shows a broker, landlord, phone, or email, copy that contact. Otherwise leave contact empty.',
-          'Prefer listings at or under the monthly budget with the requested bedroom size.',
         ].join(' '),
       },
       {
         role: 'user',
-        content: `Find current NYC apartments for rent. Monthly budget: $${limit}. Bedrooms: ${beds}. Area: ${place}. Return up to ${MAX_RESULTS} real listings with title, address or neighborhood, monthly rent, bedrooms, source site name, direct listing URL, a brief summary, and any public contact.`,
+        content: `Find 4 to 6 current NYC apartments for rent at or under $${limit} a month. Bedrooms: ${beds}. Area: ${place}. Return title, address or neighborhood, monthly rent, bedrooms, source site, direct listing URL, a one-sentence summary, and any public contact.`,
       },
     ],
   }
@@ -240,7 +244,7 @@ function publicSearchError(status) {
   return { ok: false, error: 'search_failed', message: 'Ruby could not finish that apartment search. Try again in a moment.' }
 }
 
-async function searchLiveApartments({ apiKey, dollarLimit, bedrooms, boroughs, neighborhoods, fetchImpl }) {
+async function searchLiveApartments({ apiKey, dollarLimit, bedrooms, boroughs, neighborhoods, fetchImpl, model }) {
   if (!String(apiKey || '').trim()) {
     return {
       ok: false,
@@ -257,7 +261,7 @@ async function searchLiveApartments({ apiKey, dollarLimit, bedrooms, boroughs, n
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify(buildApartmentSearchRequest({ dollarLimit, bedrooms, boroughs, neighborhoods })),
+      body: JSON.stringify(buildApartmentSearchRequest({ dollarLimit, bedrooms, boroughs, neighborhoods, model })),
       signal: AbortSignal.timeout(SEARCH_TIMEOUT_MS),
     })
   } catch {
@@ -278,10 +282,16 @@ async function searchLiveApartments({ apiKey, dollarLimit, bedrooms, boroughs, n
     boroughs: sanitizeBoroughs(boroughs),
     neighborhoods: sanitizeNeighborhoods(neighborhoods),
     results,
+    listings: results,
     message: results.length
       ? `Found ${results.length} live NYC listing${results.length === 1 ? '' : 's'}. Open each link to confirm the apartment is still available.`
       : 'Ruby did not find current listings that fit that budget, bedroom size, and area. Try a nearby neighborhood or search again in a little while.',
   }
+}
+
+function withListings(payload, rows) {
+  const listings = Array.isArray(rows) ? rows : []
+  return { ...payload, results: listings, listings }
 }
 
 async function leasepathListings({ listingsKv, dollarLimit, bedrooms }) {
@@ -325,6 +335,7 @@ export async function searchApartments({
   apiKey = '',
   fetchImpl = fetch,
   live = true,
+  model = '',
 }) {
   const limit = Number(String(dollarLimit || '').replace(/[^\d]/g, ''))
   const beds = String(bedrooms || '').trim().toLowerCase()
@@ -336,15 +347,14 @@ export async function searchApartments({
 
   if (pastedUrl) {
     if (!hostAllowed(pastedUrl)) {
-      return {
+      return withListings({
         ok: true,
         scraped: false,
-        results,
         pasted: {
           accepted: false,
           message: 'LeasePath does not scrape listing sites. Paste the rent and bedroom size, or open the listing yourself and confirm the details.',
         },
-      }
+      }, results)
     }
     results.push({
       id: 'pasted-url',
@@ -368,24 +378,22 @@ export async function searchApartments({
         source: 'pasted',
       })
     } else if (rent && rent > limit) {
-      return {
+      return withListings({
         ok: true,
         scraped: false,
-        results,
         pasted: { accepted: false, message: `That pasted rent is over your ${limit} dollar limit.` },
-      }
+      }, results)
     }
   }
 
   if (!live && (pastedUrl || pastedText)) {
-    return {
+    return withListings({
       ok: true,
       scraped: false,
       dollarLimit: limit,
       bedrooms: beds,
-      results: results.slice(0, 12),
       message: results.length ? `Found ${results.length} that fit the dollar limit and bedroom size.` : 'No LeasePath listings fit that dollar limit and bedroom size yet. Paste a listing if you have one.',
-    }
+    }, results.slice(0, 12))
   }
 
   const liveResult = await searchLiveApartments({
@@ -395,8 +403,17 @@ export async function searchApartments({
     boroughs,
     neighborhoods,
     fetchImpl,
+    model,
   })
-  if (!liveResult.ok) return liveResult
+  if (!liveResult.ok) {
+    const fallback = results.slice(0, 12)
+    return withListings({
+      ...liveResult,
+      message: fallback.length
+        ? `${liveResult.message} LeasePath listings that fit are shown while you retry.`
+        : liveResult.message,
+    }, fallback)
+  }
 
   const merged = [...liveResult.results]
   for (const row of results) {
@@ -405,13 +422,12 @@ export async function searchApartments({
     merged.push(row)
   }
 
-  return {
+  return withListings({
     ...liveResult,
-    results: merged,
     message: liveResult.results.length
       ? liveResult.message
       : (merged.length
         ? `Found ${merged.length} that fit the dollar limit and bedroom size.`
         : liveResult.message),
-  }
+  }, merged)
 }

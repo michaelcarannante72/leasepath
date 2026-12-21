@@ -3,6 +3,8 @@ import test from 'node:test'
 import { handleRubyApi } from '../server/rubyApi.js'
 import { draftInquiry } from '../server/rubyInquiry.js'
 import {
+  FAST_SEARCH_MODEL,
+  SEARCH_TIMEOUT_MS,
   buildApartmentSearchRequest,
   filterLiveListings,
   isListingUrl,
@@ -18,6 +20,16 @@ const origin = 'http://localhost:5183'
 function cookieJar(result) {
   return (result.cookies || []).map((cookie) => cookie.split(';')[0]).join('; ')
 }
+
+test('live search uses the fast non-reasoning model, a 20s timeout, and an env override', () => {
+  assert.equal(FAST_SEARCH_MODEL, 'grok-4-1-fast-non-reasoning')
+  assert.equal(SEARCH_TIMEOUT_MS, 20_000)
+  const request = buildApartmentSearchRequest({ dollarLimit: '2500', bedrooms: '2', model: 'grok-custom-fast' })
+  assert.equal(request.model, 'grok-custom-fast')
+  const prompt = JSON.stringify(request)
+  assert.match(prompt, /4 to 6/)
+  assert.doesNotMatch(prompt, /guaranteed|eligible|qualify|\bapproved\b/i)
+})
 
 test('listing URLs must be real http(s) links', () => {
   assert.equal(isListingUrl('https://streeteasy.com/building/example/1a'), true)
@@ -36,7 +48,8 @@ test('xAI search request uses web_search, NYC location, and no voucher fields', 
     boroughs: ['Brooklyn'],
     neighborhoods: 'Park Slope',
   })
-  assert.equal(request.model, 'grok-4.7')
+  assert.equal(request.model, 'grok-4-1-fast-non-reasoning')
+  assert.equal(request.max_output_tokens, 1800)
   assert.equal(request.store, false)
   assert.deepEqual(request.tools, [{
     type: 'web_search',
@@ -317,4 +330,51 @@ test('landlord drafts can mention a voucher only after an explicit client opt-in
   assert.match(opted, /housing voucher/)
   assert.doesNotMatch(opted, /HASA|CityFHEPS|Section 8/)
   assert.equal(listingEmail('Call 212-555-0100 or write leasing@example.com'), 'leasing@example.com')
+})
+
+test('a slow live search fails fast and still returns LeasePath listings', async () => {
+  const listingsKv = {
+    async get(key, type) {
+      if (key === 'index:approved') return type === 'json' ? ['unit-1'] : '["unit-1"]'
+      if (key === 'approved:unit-1') {
+        const row = {
+          id: 'unit-1',
+          status: 'approved',
+          rent: 2400,
+          bedrooms: 1,
+          neighborhood: 'Astoria',
+          borough: 'Queens',
+          address: '30-10 Example St',
+        }
+        return type === 'json' ? row : JSON.stringify(row)
+      }
+      return null
+    },
+  }
+  let signal = null
+  const started = Date.now()
+  const result = await searchApartments({
+    listingsKv,
+    dollarLimit: '2800',
+    bedrooms: '1',
+    apiKey: 'xai-test-key',
+    model: 'grok-4-1-fast-non-reasoning',
+    fetchImpl: async (_url, options) => {
+      signal = options.signal
+      const error = new Error('The operation was aborted due to timeout')
+      error.name = 'TimeoutError'
+      throw error
+    },
+  })
+  assert.ok(Date.now() - started < 1000)
+  assert.ok(signal)
+  assert.equal(typeof signal.aborted, 'boolean')
+  assert.equal(result.ok, false)
+  assert.equal(result.error, 'search_failed')
+  assert.match(result.message, /Try again in a moment/)
+  assert.match(result.message, /LeasePath listings that fit/)
+  assert.equal(result.listings.length, 1)
+  assert.equal(result.results.length, 1)
+  assert.equal(result.listings[0].neighborhood, 'Astoria')
+  assert.equal(result.listings[0].source, 'leasepath')
 })

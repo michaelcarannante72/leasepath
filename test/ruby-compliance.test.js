@@ -15,7 +15,9 @@ test('new renter-facing Ruby copy avoids forbidden promise words', () => {
     'src/components/HomePage.jsx',
     'src/components/PricingPage.jsx',
     'src/components/RubyWorkspace.jsx',
+    'src/components/RubyCallNotes.jsx',
     'src/components/RubyIntake.jsx',
+    'src/rubyLiveTools.js',
     'src/rubyIntake.js',
     'src/components/ApproveQueue.jsx',
     'src/components/GuidesHubPage.jsx',
@@ -107,6 +109,9 @@ test('homepage and nav no longer pitch landlord listing acquisition', () => {
   assert.match(read('src/components/RubyWorkspace.jsx'), /serverSearchPayload\(\{ dollarLimit, bedrooms, local \}\)/)
   assert.match(read('src/components/RubyWorkspace.jsx'), /Find NYC apartments now/)
   assert.match(read('src/components/RubyWorkspace.jsx'), /Draft landlord message/)
+  assert.match(read('src/components/RubyWorkspace.jsx'), /Ruby is looking up NYC apartments/)
+  assert.match(read('src/components/RubyCallNotes.jsx'), /Have Ruby draft inquiry/)
+  assert.match(read('src/components/RubyCallNotes.jsx'), /Nothing is sent until you tap Approve/)
   assert.doesNotMatch(read('src/components/RubyWorkspace.jsx'), /voucherProgram|hasVoucher|program:/)
   assert.doesNotMatch(read('src/rubyIntake.js'), /serverSearchPayload[\s\S]*voucherProgram/)
   assert.doesNotMatch(read('src/components/PricingPage.jsx'), /voucher|HASA|CityFHEPS|Section 8|FHEPS/i)

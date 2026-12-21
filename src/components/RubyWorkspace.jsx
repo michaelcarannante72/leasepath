@@ -1,9 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { tx } from '../i18nAuto.js'
 import { openAccount } from '../landing.js'
 import { RUBY_WELCOME, rubyFetch } from '../rubyProduct.js'
 import { listingEmail, readLocalSearch, serverSearchPayload } from '../rubyIntake.js'
+import {
+  RUBY_SEARCH_FAILED,
+  RUBY_SEARCHING_MESSAGE,
+  callNotesSnapshot,
+  compactVoiceSearch,
+  listingsFromSearch,
+  prefsFromTool,
+  searchMessageFrom,
+} from '../rubyLiveTools.js'
 import { ApproveQueue } from './ApproveQueue.jsx'
+import { RubyCallNotes } from './RubyCallNotes.jsx'
 import { RubyIntake } from './RubyIntake.jsx'
 
 const TRIAL_CONSENT = 'I understand my 72-hour free trial automatically converts to $19/month unless I cancel before it ends'
@@ -23,6 +33,8 @@ export function RubyWorkspace() {
   const [hasVideo, setHasVideo] = useState(false)
   const [dollarLimit, setDollarLimit] = useState('')
   const [bedrooms, setBedrooms] = useState('1')
+  const [boroughs, setBoroughs] = useState(() => readLocalSearch().boroughs)
+  const [neighborhoods, setNeighborhoods] = useState(() => readLocalSearch().neighborhoods)
   const [pastedText, setPastedText] = useState('')
   const [trialConsent, setTrialConsent] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -32,12 +44,60 @@ export function RubyWorkspace() {
   const [draftNotes, setDraftNotes] = useState({})
   const [mentionVoucher, setMentionVoucher] = useState(false)
   const [draftingId, setDraftingId] = useState('')
+  const [callNotes, setCallNotes] = useState(null)
+  const callRef = useRef({
+    dollarLimit: '',
+    bedrooms: '1',
+    boroughs: readLocalSearch().boroughs,
+    neighborhoods: readLocalSearch().neighborhoods,
+    listings: [],
+    searched: false,
+    message: '',
+  })
+
+  const rememberCall = useCallback((patch) => {
+    callRef.current = { ...callRef.current, ...patch }
+  }, [])
+
+  const applyPrefs = (args, data = {}) => {
+    const patch = prefsFromTool(args, data)
+    if (patch.dollarLimit) {
+      setDollarLimit(patch.dollarLimit)
+      rememberCall({ dollarLimit: patch.dollarLimit })
+    }
+    if (patch.bedrooms) {
+      setBedrooms(patch.bedrooms)
+      rememberCall({ bedrooms: patch.bedrooms })
+    }
+    if (Array.isArray(patch.boroughs)) {
+      setBoroughs(patch.boroughs)
+      rememberCall({ boroughs: patch.boroughs })
+    }
+    if (patch.neighborhoods != null) {
+      setNeighborhoods(patch.neighborhoods)
+      rememberCall({ neighborhoods: patch.neighborhoods })
+    }
+  }
 
   const refresh = async () => {
     const { data } = await rubyFetch('/api/ruby/status')
     setStatus(data)
-    if (data.dollarLimit) setDollarLimit(data.dollarLimit)
-    if (data.bedrooms) setBedrooms(data.bedrooms)
+    if (data.dollarLimit) {
+      setDollarLimit(data.dollarLimit)
+      rememberCall({ dollarLimit: data.dollarLimit })
+    }
+    if (data.bedrooms) {
+      setBedrooms(data.bedrooms)
+      rememberCall({ bedrooms: data.bedrooms })
+    }
+    if (Array.isArray(data.boroughs) && data.boroughs.length) {
+      setBoroughs(data.boroughs)
+      rememberCall({ boroughs: data.boroughs })
+    }
+    if (data.neighborhoods) {
+      setNeighborhoods(data.neighborhoods)
+      rememberCall({ neighborhoods: data.neighborhoods })
+    }
   }
 
   const attachTracks = (conversation) => {
@@ -59,8 +119,22 @@ export function RubyWorkspace() {
         const { data } = await rubyFetch('/api/ruby/status')
         if (cancelled) return
         setStatus(data)
-        if (data.dollarLimit) setDollarLimit(data.dollarLimit)
-        if (data.bedrooms) setBedrooms(data.bedrooms)
+        if (data.dollarLimit) {
+          setDollarLimit(data.dollarLimit)
+          rememberCall({ dollarLimit: data.dollarLimit })
+        }
+        if (data.bedrooms) {
+          setBedrooms(data.bedrooms)
+          rememberCall({ bedrooms: data.bedrooms })
+        }
+        if (Array.isArray(data.boroughs) && data.boroughs.length) {
+          setBoroughs(data.boroughs)
+          rememberCall({ boroughs: data.boroughs })
+        }
+        if (data.neighborhoods) {
+          setNeighborhoods(data.neighborhoods)
+          rememberCall({ neighborhoods: data.neighborhoods })
+        }
       } catch {
         /* status is optional on first paint */
       }
@@ -69,7 +143,7 @@ export function RubyWorkspace() {
       cancelled = true
       conversationRef.current?.disconnect?.()
     }
-  }, [])
+  }, [rememberCall])
 
   const addLine = (role, text) => {
     if (!text) return
@@ -78,15 +152,38 @@ export function RubyWorkspace() {
 
   const runTool = async (name, args) => {
     if (name === 'save_search_prefs') {
+      applyPrefs(args)
       const { data } = await rubyFetch('/api/ruby/prefs', { method: 'POST', body: JSON.stringify(args) })
+      if (data?.ok) applyPrefs(args, data)
       return data
     }
     if (name === 'search_apartments') {
-      const { data } = await rubyFetch('/api/ruby/search', { method: 'POST', body: JSON.stringify(args) })
-      return data
+      applyPrefs(args)
+      setSearching(true)
+      setSearchMessage(tx(RUBY_SEARCHING_MESSAGE))
+      rememberCall({ searched: true, message: tx(RUBY_SEARCHING_MESSAGE) })
+      try {
+        const { response, data } = await rubyFetch('/api/ruby/search', { method: 'POST', body: JSON.stringify(args) })
+        const next = listingsFromSearch(data)
+        const message = searchMessageFrom(data, { ok: response.ok })
+        setListings(next)
+        setSearchMessage(message)
+        rememberCall({ listings: next, searched: true, message })
+        applyPrefs(args, data)
+        return compactVoiceSearch({ ...data, message })
+      } catch {
+        const message = tx(RUBY_SEARCH_FAILED)
+        setListings([])
+        setSearchMessage(message)
+        rememberCall({ listings: [], searched: true, message })
+        return compactVoiceSearch({ ok: false, message, listings: [] })
+      } finally {
+        setSearching(false)
+      }
     }
     if (name === 'queue_inquiry') {
       const { data } = await rubyFetch('/api/ruby/inquiries', { method: 'POST', body: JSON.stringify(args) })
+      if (data?.ok || data?.inquiry) window.dispatchEvent(new Event('leasepath:inquiries'))
       return data
     }
     return { error: { message: `Unknown tool ${name}` } }
@@ -107,6 +204,7 @@ export function RubyWorkspace() {
     startedAt.current = 0
     setHasVideo(false)
     setPhase('ended')
+    setCallNotes(callNotesSnapshot(callRef.current))
     refresh().catch(() => {})
   }
 
@@ -233,10 +331,11 @@ export function RubyWorkspace() {
       return message
     }
     setSearching(true)
-    setSearchMessage('')
+    setSearchMessage(tx(RUBY_SEARCHING_MESSAGE))
+    rememberCall({ searched: true, message: tx(RUBY_SEARCHING_MESSAGE) })
     setError('')
     try {
-      const local = readLocalSearch()
+      const local = { ...readLocalSearch(), boroughs, neighborhoods }
       const { response, data } = await rubyFetch('/api/ruby/search', {
         method: 'POST',
         body: JSON.stringify({
@@ -248,17 +347,21 @@ export function RubyWorkspace() {
         const message = data.message || tx('Sign in to search with Ruby.')
         setListings([])
         setSearchMessage(message)
+        rememberCall({ listings: [], searched: true, message })
         return message
       }
-      const next = Array.isArray(data.results) ? data.results.filter((row) => !row.live || row.url) : []
-      const message = data.message || (response.ok ? tx('Search finished.') : tx('Ruby could not finish that apartment search. Try again in a moment.'))
+      const next = listingsFromSearch(data)
+      const message = data.message || (response.ok ? tx('Search finished.') : tx(RUBY_SEARCH_FAILED))
       setListings(next)
       setSearchMessage(message)
+      rememberCall({ listings: next, searched: true, message })
+      if (callNotes) setCallNotes((current) => current ? { ...current, listings: next, searched: true, message } : current)
       return message
     } catch {
-      const message = tx('Ruby could not finish that apartment search. Try again in a moment.')
+      const message = tx(RUBY_SEARCH_FAILED)
       setListings([])
       setSearchMessage(message)
+      rememberCall({ listings: [], searched: true, message })
       return message
     } finally {
       setSearching(false)
@@ -351,6 +454,15 @@ export function RubyWorkspace() {
 
   return (
     <article className="lp-ruby lp-ruby-calm">
+      {phase === 'ended' && callNotes ? (
+        <RubyCallNotes
+          notes={callNotes}
+          searching={searching}
+          draftingId={draftingId}
+          onFind={() => findApartments()}
+          onDraft={draftListing}
+        />
+      ) : null}
       <header className="lp-ruby-head">
         <div>
           <h1>{tx('Meet Ruby, your AI apartment hunter')}</h1>
@@ -421,10 +533,28 @@ export function RubyWorkspace() {
         <RubyIntake
           dollarLimit={dollarLimit}
           bedrooms={bedrooms}
-          onBudget={setDollarLimit}
-          onBedrooms={setBedrooms}
+          boroughs={boroughs}
+          neighborhoods={neighborhoods}
+          onBudget={(value) => {
+            setDollarLimit(value)
+            rememberCall({ dollarLimit: value })
+          }}
+          onBedrooms={(value) => {
+            setBedrooms(value)
+            rememberCall({ bedrooms: value })
+          }}
           onSaveServer={savePrefs}
-          onPlaces={savePrefs}
+          onPlaces={async (places) => {
+            if (places?.boroughs) {
+              setBoroughs(places.boroughs)
+              rememberCall({ boroughs: places.boroughs })
+            }
+            if (places?.neighborhoods != null) {
+              setNeighborhoods(places.neighborhoods)
+              rememberCall({ neighborhoods: places.neighborhoods })
+            }
+            return savePrefs(places)
+          }}
         />
       </div>
 
@@ -433,7 +563,7 @@ export function RubyWorkspace() {
         <p className="lp-fine">{tx('Ruby is an AI apartment hunter. She looks up current public listings that fit your budget, bedrooms, and neighborhoods. Open each link and confirm the apartment yourself.')}</p>
         <div className="lp-hero-actions">
           <button type="button" className="lp-btn lp-btn-ruby" onClick={() => findApartments()} disabled={searching}>
-            {searching ? tx('Searching current NYC listings…') : tx('Find NYC apartments now')}
+            {searching ? tx('Ruby is looking up NYC apartments…') : tx('Find NYC apartments now')}
           </button>
         </div>
         {searchMessage ? <p className="lp-ruby-search-status" role="status">{searchMessage}</p> : null}
@@ -519,7 +649,9 @@ export function RubyWorkspace() {
         </section>
       ) : null}
 
-      <ApproveQueue compact hideWhenEmpty heading={tx('Messages waiting for your OK — nothing sends until you tap Approve')} />
+      {phase === 'ended' && callNotes ? null : (
+        <ApproveQueue compact hideWhenEmpty heading={tx('Messages waiting for your OK — nothing sends until you tap Approve')} />
+      )}
     </article>
   )
 }

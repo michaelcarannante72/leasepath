@@ -16,12 +16,28 @@ function stepIndex(step) {
   return index < 0 ? 0 : index
 }
 
-export function RubyIntake({ dollarLimit, bedrooms, onBudget, onBedrooms, onSaveServer, onPlaces }) {
+export function RubyIntake({ dollarLimit, bedrooms, boroughs, neighborhoods, onBudget, onBedrooms, onSaveServer, onPlaces }) {
   const [local, setLocal] = useState(() => readLocalSearch())
   const [step, setStep] = useState('budget')
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
   const view = !editing && dollarLimit && bedrooms && step === 'budget' ? 'summary' : step
+  const incomingBoroughs = Array.isArray(boroughs) ? boroughs.filter((name) => RUBY_BOROUGHS.includes(name)) : null
+  const incomingNeighborhoods = typeof neighborhoods === 'string' ? neighborhoods : null
+  const incomingKey = `${incomingBoroughs ? incomingBoroughs.join('|') : ''}\n${incomingNeighborhoods ?? ''}`
+  const [appliedPlaces, setAppliedPlaces] = useState(incomingKey)
+  if (incomingKey !== appliedPlaces) {
+    setAppliedPlaces(incomingKey)
+    setLocal((current) => {
+      const next = {
+        ...current,
+        boroughs: incomingBoroughs ?? current.boroughs,
+        neighborhoods: incomingNeighborhoods ?? current.neighborhoods,
+      }
+      writeLocalSearch(next)
+      return next
+    })
+  }
 
   const persistLocal = (patch) => {
     const next = { ...local, ...patch }

@@ -188,7 +188,7 @@ main.stage:focus-visible {
 .sheet, .bubble-assistant, .suggestions button, .popular-search-chip, .saved-count, .pill,
 .plan-pill, .timer, .journey-card, .feature-tile, .category-tile, .lp-tier, .lp-tool-grid a,
 .lp-approve li, .lp-ruby-video, .lp-transcript, .lp-prefs, .lp-preview-tools, .lp-how li,
-.lp-intake-card, .lp-ruby-card, .lp-ruby-results, .lp-ruby-listing-card, .page .panel,
+.lp-intake-card, .lp-ruby-card, .lp-ruby-results, .lp-ruby-listing-card, .lp-ruby-call-notes, .page .panel,
 .page aside[class$="-callout"], .plan-tools, .install-guide, .hc-scam-note, .tool-links a,
 .chip-links a, .consent-bar, .offline-banner, .next-action, .apply-panel, .landing-hero .apply-panel {
   background: var(--surface);

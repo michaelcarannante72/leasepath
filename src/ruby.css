@@ -372,6 +372,29 @@
   min-height: 44px; padding: 8px 10px; border: 1px solid var(--lp-line); border-radius: 12px;
   background: #181C28; color: #fff;
 }
+.lp-ruby-call-notes {
+  display: grid;
+  gap: 16px;
+  margin: 8px 0 18px;
+  padding: 20px;
+  border-radius: 22px;
+  border: 1px solid #242B3D;
+  background:
+    linear-gradient(180deg, rgba(225, 29, 72, 0.12), #12151E 42%),
+    #0B0D12;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+}
+.lp-ruby-call-notes h2 { margin: 0; color: #fff; font-family: "Space Grotesk", "Segoe UI", sans-serif; }
+.lp-ruby-call-notes h3 { margin: 0 0 8px; color: #fff; font-size: 1.05rem; }
+.lp-ruby-call-notes-block {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid #242B3D;
+  background: #12151E;
+}
+.lp-ruby-call-notes .lp-approve { margin: 0; padding: 0; border: 0; background: transparent; }
 
 .lp-band { width: 100%; padding: 28px 0; }
 .lp-band-alt { background: rgba(255, 255, 255, 0.02); border-block: 1px solid var(--lp-line); }

@@ -34,10 +34,12 @@ test('new renter-facing Ruby copy avoids forbidden promise words', () => {
   assert.doesNotMatch(draftInquiry({ listingTitle: 'A unit' }), FORBIDDEN)
 })
 
-test('the server stores only dollar limit and bedroom size, never a program name', async () => {
-  assert.deepEqual(sanitizePrefs({ dollarLimit: '2500', bedrooms: '2', program: 'HASA', voucher: 'CityFHEPS' }), {
+test('the server stores only dollar limit, bedroom size, and NYC neighborhoods, never a program name', async () => {
+  assert.deepEqual(sanitizePrefs({ dollarLimit: '2500', bedrooms: '2', program: 'HASA', voucher: 'CityFHEPS', boroughs: ['Brooklyn'], neighborhoods: 'Park Slope' }), {
     dollarLimit: '2500',
     bedrooms: '2',
+    boroughs: ['Brooklyn'],
+    neighborhoods: 'Park Slope',
   })
   assert.equal(prefsContainProgram({ program: 'Section 8' }), true)
   const store = createMemoryRubyStore()
@@ -76,6 +78,8 @@ test('the server stores only dollar limit and bedroom size, never a program name
   })
   assert.equal(listed.json.dollarLimit, '2500')
   assert.equal(listed.json.bedrooms, '1')
+  assert.deepEqual(listed.json.boroughs, [])
+  assert.equal(listed.json.neighborhoods, '')
   assert.equal(JSON.stringify(listed.json).includes('HASA'), false)
 })
 
@@ -100,8 +104,11 @@ test('homepage and nav no longer pitch landlord listing acquisition', () => {
   assert.match(read('src/components/RubyIntake.jsx'), /How many bedrooms do you need\?/)
   assert.match(read('src/components/RubyIntake.jsx'), /Which NYC neighborhoods or boroughs are you looking in\?/)
   assert.match(read('src/components/RubyIntake.jsx'), /Yes, I have a housing voucher/)
-  assert.match(read('src/components/RubyWorkspace.jsx'), /JSON.stringify\(\{ dollarLimit, bedrooms \}\)/)
+  assert.match(read('src/components/RubyWorkspace.jsx'), /serverSearchPayload\(\{ dollarLimit, bedrooms, local \}\)/)
+  assert.match(read('src/components/RubyWorkspace.jsx'), /Find NYC apartments now/)
+  assert.match(read('src/components/RubyWorkspace.jsx'), /Draft landlord message/)
   assert.doesNotMatch(read('src/components/RubyWorkspace.jsx'), /voucherProgram|hasVoucher|program:/)
+  assert.doesNotMatch(read('src/rubyIntake.js'), /serverSearchPayload[\s\S]*voucherProgram/)
   assert.doesNotMatch(read('src/components/PricingPage.jsx'), /voucher|HASA|CityFHEPS|Section 8|FHEPS/i)
   assert.doesNotMatch(read('src/components/ApproveQueue.jsx'), /voucher|HASA|CityFHEPS|Section 8|FHEPS/i)
   assert.match(read('src/components/GuidesHubPage.jsx'), /Save your voucher/)

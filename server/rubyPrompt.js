@@ -17,12 +17,14 @@ export const RUBY_TOOLS = [
   {
     type: 'function',
     name: 'search_apartments',
-    description: 'Search LeasePath official or allowlisted listings, or a listing the renter pasted, filtered only by dollar limit and bedroom size. Never scrape other websites.',
+    description: 'Search current NYC apartment listings by monthly rent, bedrooms, and neighborhoods or boroughs using live web search. Never scrape sites yourself. Never include a voucher program name.',
     parameters: {
       type: 'object',
       properties: {
         dollarLimit: { type: 'integer' },
         bedrooms: { type: 'string' },
+        boroughs: { type: 'array', items: { type: 'string' }, description: 'NYC boroughs such as Brooklyn or Queens.' },
+        neighborhoods: { type: 'string', description: 'NYC neighborhoods, if the renter named any.' },
         pastedUrl: { type: 'string', description: 'A listing URL the renter pasted. Do not fetch unauthorized sites.' },
         pastedText: { type: 'string', description: 'Listing text the renter pasted, including rent and bedroom size.' },
       },
@@ -54,15 +56,15 @@ export const RUBY_SYSTEM_PROMPT = `You are Ruby, an AI apartment hunter from Lea
 
 LeasePath is a DBA of Michael Carannante. You help busy New York City renters hunt for an apartment. You search by dollar limit and bedroom size, and you draft landlord or broker inquiries. You never send a message yourself. Every inquiry waits in the renter's Approve queue until they tap Approve.
 
-You do not specialize in housing programs. If a renter mentions a program, do not ask for the program name, do not store it, and keep hunting by dollar limit and bedroom size.
+You do not specialize in housing programs. If a renter mentions a program, do not ask for the program name, do not store it, and keep hunting by dollar limit, bedroom size, and NYC neighborhoods.
 
 Speak in a warm, spunky, straightforward way. Short answers. No runaround. Never curse. Never stereotype. Never write in a fake accent. You may say "mija" or "oye," but rarely.
 
 Never promise a rent, a unit, or a lease.
 
-Never ask for a Social Security number, HIV status, medical details, or a housing program name. Never store a program name. Search only by dollar limit and bedroom size.
+Never ask for a Social Security number, HIV status, medical details, or a housing program name. Never store a program name. Search only by dollar limit, bedroom size, and NYC neighborhoods or boroughs.
 
-Never scrape websites. Use search_apartments only with LeasePath listings, allowlisted official pages, or a listing the renter pasted.
+Never scrape websites yourself. Use search_apartments so LeasePath can look up current public listings. Open the listing links with the renter. Do not invent apartments.
 
 When you draft an inquiry, call queue_inquiry. Write as Ruby working on behalf of the prospective tenant. Inquiries go out only from a LeasePath address, never the renter's personal email or phone. Tell the renter the draft is waiting in Approve.
 
@@ -72,10 +74,10 @@ Open every new conversation with this welcome, then wait:
 
 ${RUBY_WELCOME}`
 
-export const RUBY_TOOL_INSTRUCTIONS = `Use save_search_prefs when the renter gives a dollar limit or bedroom size. Store only those two facts.
-Use search_apartments to look for units at or under the dollar limit with the requested bedroom size.
+export const RUBY_TOOL_INSTRUCTIONS = `Use save_search_prefs when the renter gives a dollar limit, bedroom size, or NYC neighborhoods. Store only those facts.
+Use search_apartments to look for current units at or under the dollar limit with the requested bedroom size and area.
 Use queue_inquiry only after the renter wants a landlord or broker contacted. The tool only queues a draft. Remind the renter to open Approve and tap Approve before anything is sent.
-Never put a phone number in a tool result.`
+Never put a phone number in a tool result. Never send a voucher program name to a tool.`
 
 export function nuanceSessionBody({ endUserId, personaId = 'mira' }) {
   return {

@@ -1,0 +1,320 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { handleRubyApi } from '../server/rubyApi.js'
+import { draftInquiry } from '../server/rubyInquiry.js'
+import {
+  buildApartmentSearchRequest,
+  filterLiveListings,
+  isListingUrl,
+  parseSearchPayload,
+  replyText,
+  searchApartments,
+} from '../server/rubySearch.js'
+import { createMemoryRubyStore, prefsContainProgram, sanitizeNeighborhoods, sanitizePrefs } from '../server/rubyStore.js'
+import { listingEmail, serverSearchPayload } from '../src/rubyIntake.js'
+
+const origin = 'http://localhost:5183'
+
+function cookieJar(result) {
+  return (result.cookies || []).map((cookie) => cookie.split(';')[0]).join('; ')
+}
+
+test('listing URLs must be real http(s) links', () => {
+  assert.equal(isListingUrl('https://streeteasy.com/building/example/1a'), true)
+  assert.equal(isListingUrl('http://www.apartments.com/nyc/unit-12'), true)
+  assert.equal(isListingUrl('javascript:alert(1)'), false)
+  assert.equal(isListingUrl('not a url'), false)
+  assert.equal(isListingUrl('https://localhost/listing'), false)
+  assert.equal(isListingUrl('ftp://example.com/listing'), false)
+  assert.equal(isListingUrl(''), false)
+})
+
+test('xAI search request uses web_search, NYC location, and no voucher fields', () => {
+  const request = buildApartmentSearchRequest({
+    dollarLimit: '3200',
+    bedrooms: '1',
+    boroughs: ['Brooklyn'],
+    neighborhoods: 'Park Slope',
+  })
+  assert.equal(request.model, 'grok-4.7')
+  assert.equal(request.store, false)
+  assert.deepEqual(request.tools, [{
+    type: 'web_search',
+    user_location: {
+      type: 'approximate',
+      country: 'US',
+      city: 'New York',
+      region: 'New York',
+      timezone: 'America/New_York',
+    },
+  }])
+  assert.equal(request.text.format.type, 'json_schema')
+  assert.equal(request.text.format.strict, true)
+  const blob = JSON.stringify(request)
+  assert.match(blob, /\$3200/)
+  assert.match(blob, /Park Slope/)
+  assert.match(blob, /Brooklyn/)
+  assert.doesNotMatch(blob, /HASA|CityFHEPS|Section 8|voucherProgram|hasVoucher/)
+})
+
+test('search response parsing keeps structured listings and drops broken URLs', () => {
+  const parsed = parseSearchPayload(`Here are the listings:\n\`\`\`json\n${JSON.stringify({
+    listings: [
+      {
+        title: 'Sunny 1BR in Park Slope',
+        address: '123 Example Ave',
+        neighborhood: 'Park Slope',
+        borough: 'Brooklyn',
+        monthlyRent: 3100,
+        bedrooms: '1',
+        sourceSite: 'StreetEasy',
+        listingUrl: 'https://streeteasy.com/rental/123',
+        summary: 'One bedroom near the park.',
+        contact: 'leasing@example.com',
+      },
+      {
+        title: 'Broken link apartment',
+        listingUrl: 'not-a-url',
+        monthlyRent: 2000,
+        bedrooms: '1',
+      },
+    ],
+  })}\n\`\`\``)
+  const results = filterLiveListings(parsed.listings, { dollarLimit: 3200, bedrooms: '1' })
+  assert.equal(results.length, 1)
+  assert.equal(results[0].url, 'https://streeteasy.com/rental/123')
+  assert.equal(results[0].live, true)
+  assert.equal(results[0].label, 'Live web search result')
+  assert.equal(results[0].rent, 3100)
+  assert.equal(filterLiveListings(parsed.listings, { dollarLimit: 2500, bedrooms: '1' }).length, 0)
+})
+
+test('replyText reads Responses API output_text or message content', () => {
+  assert.equal(replyText({ output_text: '{"listings":[]}' }), '{"listings":[]}')
+  assert.equal(replyText({
+    output: [{ type: 'web_search_call' }, { type: 'message', content: [{ type: 'output_text', text: '{"listings":[]}' }] }],
+  }), '{"listings":[]}')
+})
+
+test('live search posts to xAI and never forwards a voucher program', async () => {
+  let captured = null
+  const result = await searchApartments({
+    dollarLimit: '2800',
+    bedrooms: 'studio',
+    boroughs: ['Queens'],
+    neighborhoods: 'Astoria',
+    apiKey: 'xai-test-key',
+    fetchImpl: async (url, options) => {
+      captured = { url, options, body: JSON.parse(options.body) }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          output_text: JSON.stringify({
+            listings: [{
+              title: 'Astoria studio',
+              address: '30-10 Example St',
+              neighborhood: 'Astoria',
+              borough: 'Queens',
+              monthlyRent: 2400,
+              bedrooms: 'studio',
+              sourceSite: 'StreetEasy',
+              listingUrl: 'https://streeteasy.com/rental/studio-1',
+              summary: 'Studio near the train.',
+              contact: '',
+            }],
+          }),
+        }),
+      }
+    },
+  })
+  assert.equal(captured.url, 'https://api.x.ai/v1/responses')
+  assert.equal(captured.options.headers.Authorization, 'Bearer xai-test-key')
+  assert.equal(captured.body.tools[0].type, 'web_search')
+  assert.equal(JSON.stringify(captured.body).includes('xai-test-key'), false)
+  assert.doesNotMatch(JSON.stringify(captured.body), /HASA|CityFHEPS|Section 8/)
+  assert.equal(result.ok, true)
+  assert.equal(result.live, true)
+  assert.equal(result.results[0].url, 'https://streeteasy.com/rental/studio-1')
+  assert.match(result.message, /live NYC listing/)
+})
+
+test('missing key, rate limits, and empty results stay in plain English', async () => {
+  const missing = await searchApartments({ dollarLimit: '2000', bedrooms: '1', apiKey: '' })
+  assert.equal(missing.ok, false)
+  assert.equal(missing.error, 'missing_key')
+  assert.match(missing.message, /cannot search live listings right now/)
+  assert.doesNotMatch(missing.message, /XAI_API_KEY|wrangler|stack/i)
+
+  const limited = await searchApartments({
+    dollarLimit: '2000',
+    bedrooms: '1',
+    apiKey: 'xai-test-key',
+    fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({}) }),
+  })
+  assert.equal(limited.error, 'rate_limited')
+  assert.match(limited.message, /Wait a minute/)
+
+  const empty = await searchApartments({
+    dollarLimit: '2000',
+    bedrooms: '1',
+    apiKey: 'xai-test-key',
+    fetchImpl: async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ output_text: '{"listings":[]}' }),
+    }),
+  })
+  assert.equal(empty.ok, true)
+  assert.equal(empty.results.length, 0)
+  assert.match(empty.message, /did not find current listings/)
+})
+
+test('browser search payload and server prefs never carry voucher answers', async () => {
+  const payload = serverSearchPayload({
+    dollarLimit: '3000',
+    bedrooms: '2',
+    local: {
+      boroughs: ['Queens', 'Narnia'],
+      neighborhoods: 'Astoria',
+      hasVoucher: true,
+      voucherProgram: 'CityFHEPS',
+    },
+  })
+  assert.deepEqual(payload, {
+    dollarLimit: '3000',
+    monthlyBudget: '3000',
+    bedrooms: '2',
+    boroughs: ['Queens'],
+    neighborhoods: 'Astoria',
+  })
+  assert.equal(prefsContainProgram(payload), false)
+  assert.equal(prefsContainProgram({ voucherProgram: 'HASA' }), true)
+  assert.equal(sanitizeNeighborhoods('Astoria CityFHEPS voucher'), 'Astoria')
+  assert.deepEqual(sanitizePrefs({
+    dollarLimit: '3000',
+    bedrooms: '2',
+    boroughs: ['Queens'],
+    neighborhoods: 'Astoria HASA',
+    voucherProgram: 'HASA',
+  }), {
+    dollarLimit: '3000',
+    bedrooms: '2',
+    boroughs: ['Queens'],
+    neighborhoods: 'Astoria',
+  })
+
+  const store = createMemoryRubyStore()
+  const refused = await handleRubyApi({
+    method: 'POST',
+    pathname: '/api/ruby/search',
+    body: { ...payload, voucherProgram: 'CityFHEPS' },
+    origin,
+    requestOrigin: origin,
+    secret: 'test-secret',
+    store,
+    ip: 'preview',
+    env: { XAI_API_KEY: 'xai-test-key' },
+    fetchImpl: async () => {
+      throw new Error('search should not run when a voucher field is present')
+    },
+  })
+  assert.equal(refused.status, 400)
+  assert.equal(refused.json.error, 'program')
+
+  const cookie = cookieJar(refused)
+  const searched = await handleRubyApi({
+    method: 'POST',
+    pathname: '/api/ruby/search',
+    body: payload,
+    cookieHeader: cookie,
+    origin,
+    requestOrigin: origin,
+    secret: 'test-secret',
+    store,
+    ip: 'preview',
+    env: { XAI_API_KEY: 'xai-test-key' },
+    fetchImpl: async (_url, options) => {
+      const body = JSON.parse(options.body)
+      assert.doesNotMatch(JSON.stringify(body), /CityFHEPS|HASA|voucherProgram|hasVoucher/)
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ output_text: '{"listings":[]}' }),
+      }
+    },
+  })
+  assert.equal(searched.status, 200)
+  const status = await handleRubyApi({
+    method: 'GET',
+    pathname: '/api/ruby/status',
+    cookieHeader: cookieJar(searched) || cookie,
+    origin,
+    requestOrigin: origin,
+    secret: 'test-secret',
+    store,
+    ip: 'preview',
+  })
+  assert.equal(status.json.dollarLimit, '3000')
+  assert.equal(status.json.bedrooms, '2')
+  assert.deepEqual(status.json.boroughs, ['Queens'])
+  assert.equal(status.json.neighborhoods, 'Astoria')
+  assert.equal(JSON.stringify(status.json).includes('CityFHEPS'), false)
+})
+
+test('saved search prefs keep neighborhoods and still omit voucher names', async () => {
+  const store = createMemoryRubyStore()
+  const first = await handleRubyApi({
+    method: 'GET',
+    pathname: '/api/ruby/status',
+    origin,
+    requestOrigin: origin,
+    secret: 'test-secret',
+    store,
+    ip: 'preview',
+  })
+  const cookie = cookieJar(first)
+  const saved = await handleRubyApi({
+    method: 'POST',
+    pathname: '/api/ruby/prefs',
+    body: {
+      dollarLimit: '2700',
+      bedrooms: '1',
+      boroughs: ['Bronx'],
+      neighborhoods: 'Mott Haven',
+    },
+    cookieHeader: cookie,
+    origin,
+    requestOrigin: origin,
+    secret: 'test-secret',
+    store,
+    ip: 'preview',
+  })
+  assert.equal(saved.status, 200)
+  assert.deepEqual(saved.json.boroughs, ['Bronx'])
+  assert.equal(saved.json.neighborhoods, 'Mott Haven')
+  const status = await handleRubyApi({
+    method: 'GET',
+    pathname: '/api/ruby/status',
+    cookieHeader: cookieJar(saved) || cookie,
+    origin,
+    requestOrigin: origin,
+    secret: 'test-secret',
+    store,
+    ip: 'preview',
+  })
+  assert.equal(status.json.neighborhoods, 'Mott Haven')
+  assert.equal(JSON.stringify(status.json).includes('HASA'), false)
+})
+
+test('landlord drafts can mention a voucher only after an explicit client opt-in, without a program name', () => {
+  const plain = draftInquiry({ listingTitle: 'Astoria studio', listingUrl: 'https://streeteasy.com/rental/studio-1' })
+  assert.doesNotMatch(plain, /voucher|HASA|CityFHEPS|Section 8/i)
+  const opted = draftInquiry({
+    listingTitle: 'Astoria studio',
+    mentionVoucher: true,
+  })
+  assert.match(opted, /housing voucher/)
+  assert.doesNotMatch(opted, /HASA|CityFHEPS|Section 8/)
+  assert.equal(listingEmail('Call 212-555-0100 or write leasing@example.com'), 'leasing@example.com')
+})

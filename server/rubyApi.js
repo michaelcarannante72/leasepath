@@ -160,6 +160,8 @@ export async function handleRubyApi({
       minutesPerMonth: state?.subscriptionStatus === 'trialing' && !(auth.signedIn && isRubyCompEmail(auth.email, env)) ? 5 : config.minutesPerMonth,
       dollarLimit: state?.dollarLimit || '',
       bedrooms: state?.bedrooms || '',
+      boroughs: Array.isArray(state?.boroughs) ? state.boroughs : [],
+      neighborhoods: state?.neighborhoods || '',
       inquiryCount: state?.inquiries?.filter((row) => row.status === 'queued').length || 0,
     }, auth.cookies)
   }
@@ -198,14 +200,20 @@ export async function handleRubyApi({
   if (pathname === '/api/ruby/prefs' && method === 'POST') {
     if (!id) return json(401, { error: 'sign_in_required', message: 'Sign in to save a dollar limit and bedroom size.' }, auth.cookies)
     if (prefsContainProgram(body)) {
-      return json(400, { error: 'prefs', message: 'LeasePath stores only a dollar limit and bedroom size.' }, auth.cookies)
+      return json(400, { error: 'prefs', message: 'LeasePath stores only a dollar limit, bedroom size, and NYC neighborhoods.' }, auth.cookies)
     }
     const clean = sanitizePrefs(body)
     if (!clean.dollarLimit || !clean.bedrooms) {
       return json(400, { error: 'prefs', message: 'Enter a dollar limit and bedroom size.' }, auth.cookies)
     }
     const state = await store.savePrefs(id, clean)
-    return json(200, { ok: true, dollarLimit: state.dollarLimit, bedrooms: state.bedrooms }, auth.cookies)
+    return json(200, {
+      ok: true,
+      dollarLimit: state.dollarLimit,
+      bedrooms: state.bedrooms,
+      boroughs: state.boroughs || [],
+      neighborhoods: state.neighborhoods || '',
+    }, auth.cookies)
   }
 
   if (pathname === '/api/ruby/session-token' && method === 'POST') {
@@ -285,19 +293,37 @@ export async function handleRubyApi({
 
   if (pathname === '/api/ruby/search' && method === 'POST') {
     if (!id) return json(401, { error: 'sign_in_required', message: 'Sign in to search with Ruby.' }, auth.cookies)
+    if (rateLimit) {
+      const allowed = await rateLimit()
+      if (!allowed) return json(429, { error: 'rate_limited', message: 'Ruby is searching a lot right now. Wait a minute and try again.' }, auth.cookies)
+    }
+    if (prefsContainProgram(body)) {
+      return json(400, { error: 'program', message: 'LeasePath searches only by monthly rent, bedrooms, and NYC neighborhoods.' }, auth.cookies)
+    }
     const state = await store.read(id)
     const prefs = sanitizePrefs({
-      dollarLimit: body.dollarLimit || state.dollarLimit,
+      dollarLimit: body.dollarLimit || body.monthlyBudget || state.dollarLimit,
       bedrooms: body.bedrooms || state.bedrooms,
+      boroughs: Array.isArray(body.boroughs) ? body.boroughs : state.boroughs,
+      neighborhoods: body.neighborhoods || state.neighborhoods,
     })
+    if (prefs.dollarLimit && prefs.bedrooms) {
+      await store.savePrefs(id, prefs)
+    }
     const result = await searchApartments({
       listingsKv,
       dollarLimit: prefs.dollarLimit,
       bedrooms: prefs.bedrooms,
+      boroughs: prefs.boroughs,
+      neighborhoods: prefs.neighborhoods,
       pastedUrl: body.pastedUrl || '',
       pastedText: body.pastedText || '',
+      apiKey: env.XAI_API_KEY || '',
+      fetchImpl,
+      live: body.live !== false,
     })
-    return json(result.ok ? 200 : 400, result, auth.cookies)
+    const status = result.ok ? 200 : (result.error === 'rate_limited' ? 429 : result.error === 'missing_key' || result.error === 'search_unavailable' ? 503 : 400)
+    return json(status, result, auth.cookies)
   }
 
   if (pathname === '/api/ruby/inquiries' && method === 'GET') {
@@ -321,6 +347,7 @@ export async function handleRubyApi({
         askingRent: body.askingRent,
         dollarLimit: body.dollarLimit || state.dollarLimit,
         note: body.note,
+        mentionVoucher: body.mentionVoucher === true,
       })
     } catch {
       return json(400, { error: 'copy', message: 'That draft could not be written.' }, auth.cookies)

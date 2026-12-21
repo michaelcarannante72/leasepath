@@ -16,7 +16,7 @@ function stepIndex(step) {
   return index < 0 ? 0 : index
 }
 
-export function RubyIntake({ dollarLimit, bedrooms, onBudget, onBedrooms, onSaveServer }) {
+export function RubyIntake({ dollarLimit, bedrooms, onBudget, onBedrooms, onSaveServer, onPlaces }) {
   const [local, setLocal] = useState(() => readLocalSearch())
   const [step, setStep] = useState('budget')
   const [editing, setEditing] = useState(false)
@@ -53,8 +53,9 @@ export function RubyIntake({ dollarLimit, bedrooms, onBudget, onBedrooms, onSave
     go('places')
   }
 
-  const finishPlaces = () => {
+  const finishPlaces = async () => {
     writeLocalSearch(local)
+    if (onPlaces) await onPlaces(local)
     go('voucher')
   }
 
@@ -119,7 +120,7 @@ export function RubyIntake({ dollarLimit, bedrooms, onBudget, onBedrooms, onSave
       {view === 'places' ? (
         <form className="lp-intake-card" onSubmit={(event) => { event.preventDefault(); finishPlaces() }}>
           <h2 id="ruby-intake-title">{tx('Which NYC neighborhoods or boroughs are you looking in?')}</h2>
-          <p className="lp-fine">{tx('This stays on this phone. Ruby still searches by monthly rent budget and bedrooms.')}</p>
+          <p className="lp-fine">{tx('Ruby uses these neighborhoods with your rent budget and bedrooms. A voucher answer, if you add one, stays on this phone.')}</p>
           <div className="lp-intake-choices" role="group" aria-label={tx('Boroughs')}>
             {RUBY_BOROUGHS.map((name) => {
               const on = local.boroughs.includes(name)

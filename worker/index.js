@@ -183,7 +183,7 @@ async function route(request, env) {
 
   if (isRubyPath(url.pathname)) {
     const rubyStore = env.RUBY_BOOK ? durableRubyStore(env.RUBY_BOOK) : fallbackRubyStore
-    const rateLimit = url.pathname === '/api/ruby/session-token' && request.method === 'POST'
+    const rateLimit = (url.pathname === '/api/ruby/session-token' || url.pathname === '/api/ruby/search') && request.method === 'POST'
       ? () => checkRateLimitKey(env.RUBY_LIMITER, `ruby:${networkKey(request.headers.get('cf-connecting-ip') || '')}`)
       : null
     return jsonResponse(await handleRubyApi({

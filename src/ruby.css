@@ -345,6 +345,34 @@
 }
 .lp-ruby-listing { display: grid; gap: 2px; margin-top: 8px; }
 .lp-ruby-listing span { color: var(--lp-muted); }
+.lp-ruby-results {
+  display: grid;
+  gap: 12px;
+  margin: 8px 0 18px;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-glass);
+}
+.lp-ruby-results h2 { margin: 0; color: #fff; }
+.lp-ruby-search-status { margin: 0; color: #fff; font-weight: 700; }
+.lp-ruby-listing-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.lp-ruby-listing-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(7, 7, 12, 0.45);
+}
+.lp-ruby-listing-card p { margin: 0; color: var(--lp-muted); }
+.lp-ruby-listing-card strong { color: #fff; }
+.lp-ruby-listing-card a { color: var(--lp-rose); font-weight: 700; }
+.lp-ruby-listing-card label { display: grid; gap: 6px; font-weight: 700; }
+.lp-ruby-listing-card textarea {
+  min-height: 44px; padding: 8px 10px; border: 1px solid var(--lp-line); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04); color: #fff;
+}
 
 .lp-band { width: 100%; padding: 28px 0; }
 .lp-band-alt { background: rgba(255, 255, 255, 0.02); border-block: 1px solid var(--lp-line); }

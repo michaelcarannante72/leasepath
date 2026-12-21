@@ -69,3 +69,20 @@ export function bedroomLabel(value) {
   if (choice === '3') return '3BR+'
   return `${choice}BR`
 }
+
+/** Fields the browser may send to LeasePath. Voucher answers stay on this device. */
+export function serverSearchPayload({ dollarLimit, bedrooms, local } = {}) {
+  const saved = local && typeof local === 'object' ? local : emptyLocalSearch()
+  return {
+    dollarLimit: String(dollarLimit || '').replace(/[^\d]/g, '').slice(0, 6),
+    monthlyBudget: String(dollarLimit || '').replace(/[^\d]/g, '').slice(0, 6),
+    bedrooms: bedroomChoice(bedrooms),
+    boroughs: Array.isArray(saved.boroughs) ? saved.boroughs.filter((name) => RUBY_BOROUGHS.includes(name)) : [],
+    neighborhoods: String(saved.neighborhoods || '').slice(0, 160),
+  }
+}
+
+export function listingEmail(contact) {
+  const match = String(contact || '').match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)
+  return match ? match[0] : ''
+}

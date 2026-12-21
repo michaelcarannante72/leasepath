@@ -16,6 +16,8 @@ export class RubyBook extends DurableObject {
     const clean = sanitizePrefs(prefs)
     state.dollarLimit = clean.dollarLimit
     state.bedrooms = clean.bedrooms
+    state.boroughs = clean.boroughs
+    state.neighborhoods = clean.neighborhoods
     return this.write(state)
   }
 

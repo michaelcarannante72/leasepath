@@ -141,6 +141,18 @@
   color: var(--lp-ink);
 }
 
+.app:not(.is-leasebot-only) .dock-label,
+.app:not(.is-leasebot-only) .dock-tab,
+.app:not(.is-leasebot-only) .dock-center .dock-label {
+  color: #f7f2f4;
+}
+
+.app:not(.is-leasebot-only) .dock-tab.is-active .dock-label,
+.app:not(.is-leasebot-only) .dock-center.is-active .dock-label,
+.app:not(.is-leasebot-only) .dock-center.ruby-dock .dock-label {
+  color: #fff;
+}
+
 .lp-home, .lp-hub, .lp-pricing, .lp-ruby, .lp-approve {
   width: 100%;
   margin: 0;
@@ -201,6 +213,17 @@
 }
 
 .lp-lede { margin: 0 0 18px; color: var(--lp-muted); font-size: 1.08rem; line-height: 1.5; max-width: 40rem; }
+.lp-hero-price {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 0 14px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(255, 59, 92, 0.16);
+  color: #ffd0d8;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
 .lp-fine { color: #b7aeb6; font-size: 0.9rem; }
 .lp-fine a, .lp-hero-secondary a { color: var(--lp-rose); }
 .lp-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 12px; }
@@ -259,14 +282,59 @@
 .lp-ruby-chip {
   margin-left: auto;
   flex: none;
-  white-space: nowrap;
+  max-width: 11.5rem;
+  white-space: normal;
+  text-align: right;
   padding: 6px 10px;
-  border-radius: 999px;
+  border-radius: 16px;
   background: rgba(255, 59, 92, 0.16);
   color: #ffd0d8;
   font-weight: 800;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
+  line-height: 1.25;
 }
+.lp-imessage {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 12px;
+  border-radius: 22px;
+  background: rgba(7, 7, 12, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.lp-imessage-row { display: grid; gap: 4px; max-width: 92%; }
+.lp-imessage-row.is-you { justify-self: end; }
+.lp-imessage-row.is-ruby { justify-self: start; }
+.lp-imessage-who {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--lp-muted);
+}
+.lp-imessage-row.is-you .lp-imessage-who { text-align: right; color: #d7ecff; }
+.lp-imessage-row.is-ruby .lp-imessage-who { color: #ffd0d8; }
+.lp-imessage-bubble {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 18px;
+  line-height: 1.4;
+  font-size: 0.92rem;
+}
+.lp-imessage-row.is-you .lp-imessage-bubble {
+  background: #0a84ff;
+  color: #fff;
+  border-bottom-right-radius: 6px;
+}
+.lp-imessage-row.is-ruby .lp-imessage-bubble {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border-bottom-left-radius: 6px;
+}
+.lp-imessage-approve { display: grid; gap: 8px; }
+.lp-imessage-approve .lp-hero-actions { margin: 0; }
+.lp-imessage-approve .lp-fine { margin: 0; }
 .lp-ruby-card-label { margin: 0 0 4px; color: var(--lp-rose); font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .lp-ruby-card-search, .lp-ruby-card-approve {
   margin-top: 12px;
@@ -280,7 +348,23 @@
 
 .lp-band { width: 100%; padding: 28px 0; }
 .lp-band-alt { background: rgba(255, 255, 255, 0.02); border-block: 1px solid var(--lp-line); }
-.lp-band h2, .lp-hub h2, .lp-pricing h2, .lp-ruby h2, .lp-approve h2 { color: #fff; letter-spacing: -0.03em; }
+.lp-band h2, .lp-hub h2, .lp-pricing h2, .lp-ruby h2, .lp-approve h2, .lp-how-strip h2 { color: #fff; letter-spacing: -0.03em; }
+.lp-how-strip {
+  width: 100%;
+  padding: 8px 0 20px;
+}
+.lp-how-strip h2 { margin: 0 0 10px; font-size: 1.15rem; }
+.lp-how-n {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ff4d6d, #c4123a);
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
 
 .lp-tier-grid, .lp-tool-grid, .lp-how {
   display: grid; gap: 14px; padding: 0; margin: 14px 0 0; list-style: none;
@@ -308,19 +392,152 @@
 .lp-how strong { color: #fff; }
 
 .lp-ruby-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: start; padding-top: 24px; }
-.lp-minutes { margin: 0; padding: 8px 12px; border-radius: 999px; background: rgba(255, 59, 92, 0.16); color: #ffd0d8; font-weight: 800; }
+.lp-ruby-calm .lp-ruby-head { padding-top: 20px; }
+.lp-ruby-calm h1 { font-size: clamp(1.8rem, 1.2rem + 2vw, 3rem); }
+.lp-ruby-meet { display: grid; gap: 16px; }
+.lp-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.lp-ruby-cancel { margin: 10px 0 0; }
+.lp-text-btn {
+  border: 0;
+  background: none;
+  color: var(--lp-rose);
+  font-weight: 700;
+  padding: 0;
+  cursor: pointer;
+}
+.lp-ruby-cancel a { color: var(--lp-rose); font-weight: 700; }
+.lp-minutes { margin: 0; padding: 8px 12px; border-radius: 999px; background: rgba(255, 59, 92, 0.16); color: #ffd0d8; font-weight: 800; max-width: 18rem; line-height: 1.3; }
+.lp-intake { margin: 8px 0 18px; }
+.lp-intake-progress { margin: 0 0 8px; color: var(--lp-rose); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.lp-intake-card {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 22px;
+  border: 1px solid var(--lp-line);
+  background: var(--lp-glass);
+}
+.lp-intake-card h2 { margin: 0; color: #fff; font-size: 1.35rem; }
+.lp-intake-card label { display: grid; gap: 6px; font-weight: 700; }
+.lp-intake-card input[type="text"],
+.lp-intake-card input:not([type]),
+.lp-intake-card input[inputmode],
+.lp-intake-card input[inputMode] {
+  min-height: 44px; padding: 8px 10px; border: 1px solid var(--lp-line); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04); color: #fff;
+}
+.lp-intake-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.lp-intake-optional { opacity: 0.96; }
+.lp-intake-check {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+}
+.lp-intake-check input { width: 18px; height: 18px; }
+.lp-intake-summary { margin: 0; padding-left: 1.1rem; display: grid; gap: 6px; color: var(--lp-muted); }
+.lp-intake-summary strong { color: #fff; margin-right: 6px; }
+.lp-trial-box { display: grid; gap: 12px; }
+.lp-trial-disclosure {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 208, 216, 0.35);
+  background: rgba(255, 59, 92, 0.12);
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.lp-trial-consent {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-weight: 700;
+  color: #fff;
+}
+.lp-trial-consent input { width: 18px; height: 18px; margin-top: 3px; flex: none; }
 .lp-preview-banner, .lp-connecting {
   padding: 12px 14px; border-radius: 14px; background: rgba(255, 196, 92, 0.12); color: #ffe7b0; font-weight: 700;
 }
+.lp-call {
+  margin: 8px 0 18px;
+  padding: 14px;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 59, 92, 0.28);
+  background:
+    linear-gradient(180deg, rgba(255, 59, 92, 0.12), rgba(10, 8, 14, 0.92));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 59, 92, 0.12);
+}
+.lp-call-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: center;
+  margin: 0 0 10px;
+  color: #ffd0d8;
+  font-weight: 800;
+}
+.lp-call-status span { color: var(--lp-muted); font-weight: 700; }
+.lp-ruby-stage { display: grid; gap: 12px; margin: 0; }
+.lp-ruby-video {
+  position: relative;
+  min-height: 280px;
+  display: grid;
+  place-items: center;
+  background: #05040a;
+  color: #fff;
+  overflow: hidden;
+  border-radius: 22px;
+}
+.lp-ruby-video video:not(.lp-ruby-self) {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  max-height: min(52vh, 480px);
+  object-fit: cover;
+  background: #000;
+}
+.lp-ruby-self {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: min(28%, 160px);
+  min-height: 0;
+  max-height: 120px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  object-fit: cover;
+  background: #111;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.lp-ruby-self.is-hidden { display: none; }
+.lp-ruby-video-idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--lp-muted);
+  pointer-events: none;
+}
+.lp-call .lp-fine { margin: 10px 0 0; }
 .lp-prefs, .lp-preview-tools { display: grid; gap: 10px; margin: 14px 0; }
 .lp-prefs label, .lp-preview-tools label { display: grid; gap: 6px; font-weight: 700; }
 .lp-prefs input, .lp-prefs select, .lp-preview-tools textarea {
   min-height: 44px; padding: 8px 10px; border: 1px solid var(--lp-line); border-radius: 12px;
   background: rgba(255, 255, 255, 0.04); color: #fff;
 }
-.lp-ruby-stage { display: grid; gap: 12px; margin: 14px 0; }
-.lp-ruby-video { min-height: 220px; display: grid; place-items: center; background: #09070c; color: #fff; overflow: hidden; }
-.lp-ruby-video video { width: 100%; max-height: 420px; background: #000; }
 .lp-ruby-preview-face { font-weight: 800; letter-spacing: 0.04em; }
 .lp-ruby-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .lp-transcript ol, .lp-approve-list, .lp-approve-done { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
@@ -336,16 +553,33 @@
 
 @media (min-width: 768px) {
   .lp-tier-grid { grid-template-columns: 1.15fr 0.85fr; }
-  .lp-tool-grid, .lp-how { grid-template-columns: 1fr 1fr; }
+  .lp-tool-grid { grid-template-columns: 1fr 1fr; }
+  .lp-how { grid-template-columns: repeat(3, 1fr); }
   .lp-prefs { grid-template-columns: 1fr 1fr auto; align-items: end; }
-  .lp-ruby-stage { grid-template-columns: minmax(0, 1.4fr) minmax(180px, 0.6fr); align-items: start; }
+  .lp-hero-inner { grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr); gap: 28px; }
+}
+
+@media (min-width: 1024px) and (max-height: 860px) {
+  .lp-hero { padding: 16px 0 8px; }
+  .lp-home h1 { font-size: clamp(2rem, 1.1rem + 2vw, 2.8rem); margin-bottom: 10px; }
+  .lp-lede { margin-bottom: 10px; }
+  .lp-hero-price { margin-bottom: 10px; }
+  .lp-how li { padding: 12px; }
+}
+
+@media (min-width: 960px) {
+  .lp-ruby-meet { grid-template-columns: minmax(0, 1.15fr) minmax(280px, 0.85fr); align-items: start; }
 }
 
 @media (min-width: 1024px) {
-  .lp-hero { padding: 36px 0 48px; min-height: calc(100dvh - 88px); display: grid; align-items: center; }
+  .lp-hero { padding: 28px 0 20px; display: grid; align-items: center; }
   .lp-hero-inner { grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr); gap: 36px; }
+  .lp-home h1 { font-size: clamp(2.2rem, 1.1rem + 2.4vw, 3.6rem); }
   .lp-tool-grid { grid-template-columns: repeat(4, 1fr); }
   .lp-how { grid-template-columns: repeat(3, 1fr); }
+  .lp-hero { padding: 20px 0 12px; }
+  .lp-how-strip { padding: 4px 0 12px; }
+  .lp-ruby-video, .lp-ruby-video video:not(.lp-ruby-self) { min-height: 360px; max-height: min(48vh, 460px); }
 }
 
 @media (max-width: 799px) {
@@ -363,6 +597,8 @@
   .lp-home h1 { font-size: clamp(1.85rem, 7vw, 2.6rem); }
   .lp-lede { font-size: 0.98rem; margin-bottom: 12px; }
   .lp-ruby-card { padding: 14px; }
+  .lp-ruby-card-head { flex-wrap: wrap; }
+  .lp-ruby-chip { margin-left: 0; max-width: none; text-align: left; }
 }
 
 @media (max-width: 767px) {
@@ -370,20 +606,30 @@
   .lp-hero-inner { display: flex; flex-direction: column; }
   .lp-kicker { order: 1; }
   .lp-hero-copy h1, #home-title { order: 2; }
-  .lp-hero-actions { order: 3; }
-  .lp-ruby-card { order: 4; }
-  .lp-lede { order: 5; }
+  .lp-lede { order: 3; }
+  .lp-hero-price { order: 4; }
+  .lp-hero-actions { order: 5; }
   .lp-hero-secondary { order: 6; }
   .lp-hero-copy .lp-fine { order: 7; }
+  .lp-ruby-card { order: 8; }
+  .lp-how { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 430px) {
   .lp-hero { padding: 8px 0 12px; }
-  .lp-home h1 { font-size: 1.62rem; margin-bottom: 8px; }
+  .lp-home h1 { font-size: 1.48rem; margin-bottom: 8px; line-height: 1.08; }
   .lp-lede { font-size: 0.9rem; line-height: 1.35; margin-bottom: 8px; }
+  .lp-hero-price { margin-bottom: 8px; padding: 6px 10px; font-size: 0.82rem; }
   .lp-hero-actions { margin: 4px 0 6px; gap: 8px; }
   .lp-hero-secondary { margin-bottom: 4px; }
   .lp-fine { font-size: 0.78rem; margin: 0; }
+  .lp-how-strip { padding-top: 4px; }
+  .lp-ruby { padding-top: 8px; }
+  .lp-ruby-head { padding-top: 8px; }
+  .lp-ruby-head .lp-lede { margin-bottom: 8px; }
+  .lp-call { padding: 10px; margin-bottom: 12px; }
+  .lp-ruby-video, .lp-ruby-video video:not(.lp-ruby-self) { min-height: 160px; max-height: 176px; }
+  .lp-call .lp-fine { margin-bottom: 18px; }
   .lp-ruby-card { margin-top: 10px; padding: 10px; border-radius: 20px; }
   .lp-ruby-avatar { width: 40px; height: 40px; border-radius: 14px; font-size: 1.05rem; }
   .lp-ruby-card-head { margin-bottom: 8px; gap: 8px; }

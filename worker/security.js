@@ -20,6 +20,7 @@ export const CSP_DIRECTIVES = {
     TURNSTILE_ORIGIN,
     'https://api.nuancelabs.ai',
     'https://*.nuancelabs.ai',
+    'wss://*.nuancelabs.ai',
     'https://*.livekit.cloud',
     'wss://*.livekit.cloud',
     'https://*.livekit.cloud:*',

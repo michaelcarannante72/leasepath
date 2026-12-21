@@ -1,18 +1,19 @@
 import { tx } from '../i18nAuto.js'
 
 const TOOLS = [
-  { href: '#/rent-calculator', title: 'Rent-limit calculator', detail: 'See how an asking rent sits next to the dollar amount you enter.' },
-  { href: '#/listing-check', title: 'Listing checker', detail: 'Paste a listing and check rent, fees, and scam signals.' },
-  { href: '#/search', title: 'Search samples', detail: 'Browse sample listings with a rent limit already set.' },
-  { href: '#/viewing-checklist', title: 'Viewing checklist', detail: 'What to ask and what to photograph.' },
+  { href: '#/rent-calculator', title: 'Rent Budget Calculator', detail: 'See what monthly rent fits the dollar amount you enter.' },
+  { href: '#/listing-check', title: 'Scam Checker', detail: 'Paste a listing and spot red flags before you send money.' },
+  { href: '#/viewing-checklist', title: 'Apartment Viewing Checklist', detail: 'What to check and photograph during a walkthrough.' },
+  { href: '#/search', title: 'Sample apartment search', detail: 'Browse sample listings and compare them with a rent limit you set.' },
+  { href: '#/handbook', title: 'NYC Housing Assistance & Voucher Guides', detail: 'Self-serve guides and a voucher saver for people doing the hunt themselves.' },
 ]
 
 export function ToolsHubPage() {
   return (
     <article className="lp-hub">
       <p className="lp-kicker">{tx('Free')}</p>
-      <h1>{tx('Renter tools')}</h1>
-      <p className="lp-lede">{tx('Calculators and checkers you can use without a paid plan.')}</p>
+      <h1>{tx('Free renter calculators and checklists')}</h1>
+      <p className="lp-lede">{tx('Each free resource below says exactly what it does. No signup is needed.')}</p>
       <ul className="lp-tool-grid">
         {TOOLS.map((item) => (
           <li key={item.href}>
@@ -23,7 +24,6 @@ export function ToolsHubPage() {
           </li>
         ))}
       </ul>
-      <p className="lp-fine"><a href="#/handbook">{tx('Voucher Resources')}</a></p>
     </article>
   )
 }

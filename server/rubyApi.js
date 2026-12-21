@@ -2,10 +2,13 @@ import { openAuth } from './auth.js'
 import { accountKey, sessionRevoked } from './accounts.js'
 import {
   NUANCE_API,
+  isRubyCompEmail,
   nuanceConfigured,
+  nuancePersonaId,
   publicRubyConfig,
   rubyFromEmail,
   rubySecondsCap,
+  rubyTrialSecondsCap,
   sendMode,
 } from './rubyConfig.js'
 import { nuanceSessionBody } from './rubyPrompt.js'
@@ -46,18 +49,55 @@ function bookId(auth, preview) {
   return ''
 }
 
-async function mintNuanceToken({ env, endUserId, maxSessionSeconds, fetchImpl }) {
+function nuanceApiMessage(status, data) {
+  const detail = typeof data?.detail === 'string'
+    ? data.detail
+    : typeof data?.message === 'string'
+      ? data.message
+      : typeof data?.error === 'string'
+        ? data.error
+        : ''
+  const code = typeof data?.code === 'string' ? data.code : ''
+  const parts = [`Nuance Labs session token failed (${status || 502})`]
+  if (code) parts.push(code)
+  if (detail) parts.push(detail)
+  if (!code && !detail && data && typeof data === 'object' && Object.keys(data).length) {
+    parts.push(JSON.stringify(data))
+  }
+  return parts.join(': ')
+}
+
+function rubyAccessActive(state, auth, env) {
+  if (state?.subscriptionStatus === 'active' || state?.subscriptionStatus === 'trialing') return true
+  return Boolean(auth?.signedIn && isRubyCompEmail(auth.email, env))
+}
+
+function rubyLiveSecondsCap(state, auth, env) {
+  if (auth?.signedIn && isRubyCompEmail(auth.email, env)) return rubySecondsCap(env)
+  if (state?.subscriptionStatus === 'trialing') return rubyTrialSecondsCap()
+  return rubySecondsCap(env)
+}
+
+async function mintNuanceToken({ env, endUserId, fetchImpl }) {
   const response = await fetchImpl(`${NUANCE_API}/session-tokens`, {
     method: 'POST',
     headers: {
       authorization: `Bearer ${env.NUANCE_API_KEY}`,
       'content-type': 'application/json',
     },
-    body: JSON.stringify(nuanceSessionBody({ endUserId, maxSessionSeconds })),
+    body: JSON.stringify(nuanceSessionBody({
+      endUserId,
+      personaId: nuancePersonaId(env),
+    })),
   })
   const data = await response.json().catch(() => ({}))
   if (!response.ok || !data.token) {
-    return { ok: false, status: response.status || 502, message: 'Ruby could not start a live session. Try again in a moment.' }
+    return {
+      ok: false,
+      status: response.status || 502,
+      message: nuanceApiMessage(response.status, data),
+      nuance: data,
+    }
   }
   return { ok: true, token: data.token, expiresAt: data.expires_at, warnings: data.warnings || [] }
 }
@@ -108,14 +148,16 @@ export async function handleRubyApi({
 
   if (pathname === '/api/ruby/status' && method === 'GET') {
     const state = id ? withFreshPeriod(await store.read(id), now) : null
-    const cap = rubySecondsCap(env)
+    const cap = rubyLiveSecondsCap(state, auth, env)
     return json(200, {
       ...config,
       signedIn: auth.signedIn,
       email: auth.email || '',
-      subscribed: state?.subscriptionStatus === 'active',
+      subscribed: rubyAccessActive(state, auth, env),
+      trialing: state?.subscriptionStatus === 'trialing',
       remainingSeconds: state ? remainingSeconds(state, cap, now) : cap,
       secondsUsed: state?.secondsUsed || 0,
+      minutesPerMonth: state?.subscriptionStatus === 'trialing' && !(auth.signedIn && isRubyCompEmail(auth.email, env)) ? 5 : config.minutesPerMonth,
       dollarLimit: state?.dollarLimit || '',
       bedrooms: state?.bedrooms || '',
       inquiryCount: state?.inquiries?.filter((row) => row.status === 'queued').length || 0,
@@ -128,6 +170,9 @@ export async function handleRubyApi({
 
   if (pathname === '/api/billing/checkout' && method === 'POST') {
     if (!auth.signedIn) return json(401, { error: 'sign_in_required', message: 'Sign in to start Ruby.' }, auth.cookies)
+    if (body?.trialConsent !== true) {
+      return json(400, { error: 'trial_consent_required', message: 'Confirm that the 72-hour free trial converts to $19/month unless you cancel before it ends.' }, auth.cookies)
+    }
     const checkout = await createCheckoutSession({
       env,
       accountId: accountKey(auth.sub),
@@ -173,8 +218,8 @@ export async function handleRubyApi({
     }
     if (!id) return json(401, { error: 'sign_in_required', message: 'Sign in to talk to Ruby.' }, auth.cookies)
 
-    const cap = rubySecondsCap(env)
     let state = withFreshPeriod(await store.read(id), now)
+    const cap = rubyLiveSecondsCap(state, auth, env)
     if (state.activeSession?.startedAt) {
       const elapsed = Math.max(0, Math.floor((now.getTime() - Number(state.activeSession.startedAt)) / 1000))
       state = await store.addUsage(id, Math.min(elapsed, state.activeSession.capSeconds || elapsed), cap, now)
@@ -183,7 +228,7 @@ export async function handleRubyApi({
     const remaining = remainingSeconds(state, cap, now)
 
     if (!preview) {
-      if (state.subscriptionStatus !== 'active') {
+      if (!rubyAccessActive(state, auth, env)) {
         return json(402, { error: 'subscription_required', message: 'Ruby is a paid plan. Open Pricing to start.', remainingSeconds: remaining }, auth.cookies)
       }
       if (remaining <= 0) {
@@ -194,7 +239,7 @@ export async function handleRubyApi({
     const maxSessionSeconds = Math.max(30, remaining || cap)
     await store.startSession(id, { startedAt: now.getTime(), capSeconds: maxSessionSeconds })
 
-    if (preview || !nuanceConfigured(env)) {
+    if (!nuanceConfigured(env)) {
       return json(200, {
         preview: true,
         token: null,
@@ -207,25 +252,29 @@ export async function handleRubyApi({
     const minted = await mintNuanceToken({
       env,
       endUserId: id.replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 128) || 'leasepath-user',
-      maxSessionSeconds,
       fetchImpl,
     })
     if (!minted.ok) {
       await store.addUsage(id, 0, cap, now)
-      return json(502, { error: 'nuance', message: minted.message }, auth.cookies)
+      return json(minted.status >= 400 ? minted.status : 502, {
+        error: 'nuance',
+        message: minted.message,
+        nuance: minted.nuance || null,
+      }, auth.cookies)
     }
     return json(200, {
       preview: false,
       token: minted.token,
       remainingSeconds: remaining,
       maxSessionSeconds,
+      personaId: nuancePersonaId(env),
     }, auth.cookies)
   }
 
   if (pathname === '/api/ruby/usage' && method === 'POST') {
     if (!id) return json(401, { error: 'sign_in_required' }, auth.cookies)
-    const cap = rubySecondsCap(env)
     const state = withFreshPeriod(await store.read(id), now)
+    const cap = rubyLiveSecondsCap(state, auth, env)
     const reported = Math.max(0, Math.floor(Number(body?.seconds) || 0))
     const started = Number(state.activeSession?.startedAt) || 0
     const wall = started ? Math.max(0, Math.floor((now.getTime() - started) / 1000) + 5) : reported

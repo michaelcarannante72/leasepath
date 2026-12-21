@@ -115,17 +115,19 @@ test('Ruby sits in the center of the dock and the middle of the header nav, from
   assert.equal(NAV_TABS[i].label, 'Ruby')
   assert.equal(NAV_TABS[i].center, true)
   assert.equal(i, 1, 'header nav: Ruby sits right after Home')
-  // Phone dock: five items max, Ruby exactly in the middle (two equal columns on each side).
+  // Phone dock: Home, Ruby, Pricing, Resources.
   const { DOCK_TABS } = await import('../src/navTabs.js')
-  assert.equal(DOCK_TABS.length, 5)
-  assert.equal(DOCK_TABS[2].id, 'assistant')
+  assert.equal(DOCK_TABS.length, 4)
+  assert.equal(DOCK_TABS[1].id, 'assistant')
+  assert.equal(NAV_TABS.find((tab) => tab.id === 'home').icon, 'home')
+  assert.equal(NAV_TABS.find((tab) => tab.id === 'handbook').label, 'Resources')
   assert.ok(DOCK_TABS.every(Boolean), 'every dock id is a real nav tab')
   const dropped = NAV_TABS.filter((tab) => !DOCK_TABS.includes(tab)).map((tab) => tab.id)
-  assert.deepEqual(dropped, ['plan'])
+  assert.deepEqual(dropped, [])
   const footer = readFileSync(new URL('../src/components/Footer.jsx', import.meta.url), 'utf8')
   assert.match(footer, /<a href="#\/blog">/, 'Blog stays reachable on phones from the footer')
   assert.match(footer, /<a href="#\/install">/, 'Install stays reachable on phones from the footer')
-  assert.match(css, /\.dock \{\n {2}grid-template-columns: repeat\(2, minmax\(0, 1fr\)\) 76px repeat\(2, minmax\(0, 1fr\)\);/)
+  assert.match(css, /\.dock \{\n {2}grid-template-columns: repeat\(4, minmax\(0, 1fr\)\);/)
 })
 
 test('the Ruby theme is scoped to the assistant sheet and dock button, and respects reduced motion', () => {

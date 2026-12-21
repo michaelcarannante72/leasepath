@@ -1581,7 +1581,7 @@ th { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; colo
 
 @media (max-width: 430px) {
   .dock-tab .dock-label { font-size: 0.58rem; letter-spacing: -0.04em; }
-  .dock { grid-template-columns: repeat(3, minmax(0, 2fr)) 54px repeat(2, minmax(0, 3fr)); padding-left: 0; padding-right: 0; }
+  .dock { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-left: 0; padding-right: 0; }
   .dock-tab { padding-left: 0; padding-right: 0; }
 }
 
@@ -2955,7 +2955,7 @@ body { background: var(--bg); color: var(--navy); font-size: var(--fs-body); lin
   .consent-bar, .cookie-prompt { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 .dock {
-  grid-template-columns: repeat(2, minmax(0, 1fr)) 76px repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: center;
   gap: 0;
 }
@@ -2978,7 +2978,7 @@ body { background: var(--bg); color: var(--navy); font-size: var(--fs-body); lin
 }
 .dock-center.ruby-dock.is-active .dock-icon { box-shadow: 0 0 0 2px var(--ruby-gold), 0 4px 10px rgba(155, 27, 48, 0.3); }
 @media (max-width: 430px) {
-  .dock { grid-template-columns: repeat(2, minmax(0, 1fr)) 68px repeat(2, minmax(0, 1fr)); }
+  .dock { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
  /* ---- Home: one headline, one short line, the search right there. Flat, no nested cards. ---- */

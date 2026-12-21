@@ -8,6 +8,7 @@ import {
   publicRubyConfig,
   rubyFromEmail,
   rubySecondsCap,
+  rubyTrialSecondsCap,
   sendMode,
 } from './rubyConfig.js'
 import { nuanceSessionBody } from './rubyPrompt.js'
@@ -67,8 +68,14 @@ function nuanceApiMessage(status, data) {
 }
 
 function rubyAccessActive(state, auth, env) {
-  if (state?.subscriptionStatus === 'active') return true
+  if (state?.subscriptionStatus === 'active' || state?.subscriptionStatus === 'trialing') return true
   return Boolean(auth?.signedIn && isRubyCompEmail(auth.email, env))
+}
+
+function rubyLiveSecondsCap(state, auth, env) {
+  if (auth?.signedIn && isRubyCompEmail(auth.email, env)) return rubySecondsCap(env)
+  if (state?.subscriptionStatus === 'trialing') return rubyTrialSecondsCap()
+  return rubySecondsCap(env)
 }
 
 async function mintNuanceToken({ env, endUserId, fetchImpl }) {
@@ -141,14 +148,16 @@ export async function handleRubyApi({
 
   if (pathname === '/api/ruby/status' && method === 'GET') {
     const state = id ? withFreshPeriod(await store.read(id), now) : null
-    const cap = rubySecondsCap(env)
+    const cap = rubyLiveSecondsCap(state, auth, env)
     return json(200, {
       ...config,
       signedIn: auth.signedIn,
       email: auth.email || '',
       subscribed: rubyAccessActive(state, auth, env),
+      trialing: state?.subscriptionStatus === 'trialing',
       remainingSeconds: state ? remainingSeconds(state, cap, now) : cap,
       secondsUsed: state?.secondsUsed || 0,
+      minutesPerMonth: state?.subscriptionStatus === 'trialing' && !(auth.signedIn && isRubyCompEmail(auth.email, env)) ? 5 : config.minutesPerMonth,
       dollarLimit: state?.dollarLimit || '',
       bedrooms: state?.bedrooms || '',
       inquiryCount: state?.inquiries?.filter((row) => row.status === 'queued').length || 0,
@@ -161,6 +170,9 @@ export async function handleRubyApi({
 
   if (pathname === '/api/billing/checkout' && method === 'POST') {
     if (!auth.signedIn) return json(401, { error: 'sign_in_required', message: 'Sign in to start Ruby.' }, auth.cookies)
+    if (body?.trialConsent !== true) {
+      return json(400, { error: 'trial_consent_required', message: 'Confirm that the 72-hour free trial converts to $19/month unless you cancel before it ends.' }, auth.cookies)
+    }
     const checkout = await createCheckoutSession({
       env,
       accountId: accountKey(auth.sub),
@@ -206,8 +218,8 @@ export async function handleRubyApi({
     }
     if (!id) return json(401, { error: 'sign_in_required', message: 'Sign in to talk to Ruby.' }, auth.cookies)
 
-    const cap = rubySecondsCap(env)
     let state = withFreshPeriod(await store.read(id), now)
+    const cap = rubyLiveSecondsCap(state, auth, env)
     if (state.activeSession?.startedAt) {
       const elapsed = Math.max(0, Math.floor((now.getTime() - Number(state.activeSession.startedAt)) / 1000))
       state = await store.addUsage(id, Math.min(elapsed, state.activeSession.capSeconds || elapsed), cap, now)
@@ -261,8 +273,8 @@ export async function handleRubyApi({
 
   if (pathname === '/api/ruby/usage' && method === 'POST') {
     if (!id) return json(401, { error: 'sign_in_required' }, auth.cookies)
-    const cap = rubySecondsCap(env)
     const state = withFreshPeriod(await store.read(id), now)
+    const cap = rubyLiveSecondsCap(state, auth, env)
     const reported = Math.max(0, Math.floor(Number(body?.seconds) || 0))
     const started = Number(state.activeSession?.startedAt) || 0
     const wall = started ? Math.max(0, Math.floor((now.getTime() - started) / 1000) + 5) : reported

@@ -15,6 +15,8 @@ test('new renter-facing Ruby copy avoids forbidden promise words', () => {
     'src/components/HomePage.jsx',
     'src/components/PricingPage.jsx',
     'src/components/RubyWorkspace.jsx',
+    'src/components/RubyIntake.jsx',
+    'src/rubyIntake.js',
     'src/components/ApproveQueue.jsx',
     'src/components/GuidesHubPage.jsx',
     'src/components/ToolsHubPage.jsx',
@@ -83,15 +85,23 @@ test('homepage and nav no longer pitch landlord listing acquisition', () => {
   assert.doesNotMatch(read('src/components/SearchPage.jsx'), /LandlordPitch/)
   assert.match(read('src/components/HomePage.jsx'), /Start with Ruby/)
   assert.match(read('src/components/HomePage.jsx'), /Ruby is your live voice & video AI apartment hunter/)
-  assert.match(read('src/components/HomePage.jsx'), /live minutes\/month/)
+  assert.match(read('src/components/HomePage.jsx'), /minutes of live agent time each month/)
+  assert.match(read('src/components/HomePage.jsx'), /Ruby — AI Apartment Hunter · video agent/)
+  assert.match(read('src/components/PricingPage.jsx'), /minutes of live agent time each month/)
   assert.match(read('src/components/HomePage.jsx'), /Talk to Ruby live/)
   assert.match(read('src/components/HomePage.jsx'), /One-tap landlord outreach/)
   assert.match(read('src/components/RubyWorkspace.jsx'), /Start Video Call/)
   assert.match(read('src/components/RubyWorkspace.jsx'), /createNuanceConversation/)
   assert.match(read('src/components/RubyWorkspace.jsx'), /avatar\?\.videoTrack\?\.attach/)
   assert.match(read('src/components/RubyWorkspace.jsx'), /Ruby is an AI assistant, not a person/)
+  assert.match(read('src/components/RubyWorkspace.jsx'), /min of live agent time left this month/)
+  assert.match(read('src/components/RubyIntake.jsx'), /What's your monthly rent budget\?/)
+  assert.match(read('src/components/RubyIntake.jsx'), /How many bedrooms do you need\?/)
+  assert.match(read('src/components/RubyIntake.jsx'), /Which NYC neighborhoods or boroughs are you looking in\?/)
+  assert.match(read('src/components/RubyIntake.jsx'), /Yes, I have a housing voucher/)
+  assert.match(read('src/components/RubyWorkspace.jsx'), /JSON.stringify\(\{ dollarLimit, bedrooms \}\)/)
+  assert.doesNotMatch(read('src/components/RubyWorkspace.jsx'), /voucherProgram|hasVoucher|program:/)
   assert.doesNotMatch(read('src/components/PricingPage.jsx'), /voucher|HASA|CityFHEPS|Section 8|FHEPS/i)
-  assert.doesNotMatch(read('src/components/RubyWorkspace.jsx'), /voucher|HASA|CityFHEPS|Section 8|FHEPS/i)
   assert.doesNotMatch(read('src/components/ApproveQueue.jsx'), /voucher|HASA|CityFHEPS|Section 8|FHEPS/i)
   assert.match(read('src/components/GuidesHubPage.jsx'), /Save your voucher/)
   assert.match(read('src/components/HomePage.jsx'), /Save your voucher/)

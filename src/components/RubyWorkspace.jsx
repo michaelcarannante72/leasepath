@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { tx } from '../i18nAuto.js'
 import { RUBY_WELCOME, rubyFetch } from '../rubyProduct.js'
 import { ApproveQueue } from './ApproveQueue.jsx'
+import { RubyIntake } from './RubyIntake.jsx'
 
-function formatMinutes(seconds) {
+function remainingAgentMinutes(seconds) {
   const safe = Math.max(0, Math.floor(Number(seconds) || 0))
-  const mins = Math.floor(safe / 60)
-  const secs = safe % 60
-  return `${mins}:${String(secs).padStart(2, '0')}`
+  return Math.floor(safe / 60)
 }
 
 function statusLabel(phase) {
@@ -214,14 +213,17 @@ export function RubyWorkspace() {
     else startLive()
   }
 
-  const savePrefs = async (event) => {
-    event.preventDefault()
+  const savePrefs = async () => {
     const { data } = await rubyFetch('/api/ruby/prefs', {
       method: 'POST',
       body: JSON.stringify({ dollarLimit, bedrooms }),
     })
-    if (data.ok) refresh()
-    else setError(data.message || tx('Could not save those two facts.'))
+    if (data.ok) {
+      refresh()
+      return true
+    }
+    setError(data.message || tx('Could not save those two facts.'))
+    return false
   }
 
   const previewSearch = async () => {
@@ -242,6 +244,7 @@ export function RubyWorkspace() {
 
   const live = phase === 'live' || phase === 'connecting' || phase === 'preview'
   const remaining = status?.remainingSeconds ?? (status?.minutesPerMonth || 30) * 60
+  const remainingMins = remainingAgentMinutes(remaining)
 
   return (
     <article className="lp-ruby">
@@ -249,10 +252,17 @@ export function RubyWorkspace() {
         <div>
           <p className="lp-kicker">{tx('Paid · Ruby')}</p>
           <h1>{tx('Video call with Ruby')}</h1>
-          <p className="lp-lede">{tx('Talk with Ruby face to face. She searches by dollar limit and bedroom size, then waits for your Approve tap.')}</p>
+          <p className="lp-lede">{tx('Talk with Ruby face to face. She searches by your monthly rent budget and bedrooms, then waits for your Approve tap.')}</p>
         </div>
-        <p className="lp-minutes" aria-live="polite">{formatMinutes(remaining)} {tx('left this month')}</p>
+        <p className="lp-minutes" aria-live="polite">{remainingMins} {tx('min of live agent time left this month')}</p>
       </header>
+      <div className="lp-hero-actions">
+        <button type="button" className="lp-btn lp-btn-ghost" onClick={async () => {
+          const { data } = await rubyFetch('/api/billing/portal', { method: 'POST', body: '{}' })
+          if (data.url) window.location.href = data.url
+          else setError(data.message || tx('The billing portal could not open.'))
+        }}>{tx('Cancel anytime')}</button>
+      </div>
 
       {status?.preview ? (
         <p className="lp-preview-banner" role="status">{tx('Preview / demo mode. Nuance Labs is not configured, so this session uses a labeled stand-in. Tools and the Approve queue still run.')}</p>
@@ -301,21 +311,13 @@ export function RubyWorkspace() {
         <p className="lp-fine">{tx('Ruby is an AI assistant, not a person.')}</p>
       </section>
 
-      <form className="lp-prefs" onSubmit={savePrefs}>
-        <label>{tx('Dollar limit')}
-          <input inputMode="numeric" value={dollarLimit} onChange={(event) => setDollarLimit(event.target.value.replace(/[^\d]/g, '').slice(0, 6))} />
-        </label>
-        <label>{tx('Bedrooms')}
-          <select value={bedrooms} onChange={(event) => setBedrooms(event.target.value)}>
-            <option value="studio">{tx('Studio')}</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-            <option value="3">3</option>
-            <option value="4">4</option>
-          </select>
-        </label>
-        <button type="submit" className="lp-btn">{tx('Save search facts')}</button>
-      </form>
+      <RubyIntake
+        dollarLimit={dollarLimit}
+        bedrooms={bedrooms}
+        onBudget={setDollarLimit}
+        onBedrooms={setBedrooms}
+        onSaveServer={savePrefs}
+      />
 
       {phase === 'preview' ? (
         <div className="lp-preview-tools">

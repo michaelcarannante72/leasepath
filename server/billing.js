@@ -45,6 +45,8 @@ export async function createCheckoutSession({ env, accountId, email, origin, fet
     client_reference_id: accountId,
     customer_email: email || undefined,
     allow_promotion_codes: 'true',
+    payment_method_collection: 'always',
+    'subscription_data[trial_period_days]': '3',
     'metadata[account_id]': accountId,
     'subscription_data[metadata][account_id]': accountId,
     integration_identifier: `leasepath_ruby_${randomSuffix()}`,
@@ -145,13 +147,14 @@ export async function applyBillingEvent({ event, store, kv = null }) {
     if (object.payment_status && object.payment_status !== 'paid' && object.payment_status !== 'no_payment_required') {
       return { ok: true, ignored: true }
     }
+    const trialCheckout = object.payment_status === 'no_payment_required' || object.status === 'trialing'
     await store.setSubscription(accountId, {
-      subscriptionStatus: 'active',
+      subscriptionStatus: trialCheckout ? 'trialing' : 'active',
       stripeCustomerId: String(object.customer || ''),
       stripeSubscriptionId: String(object.subscription || ''),
     })
     await store.resetPeriod(accountId)
-    return { ok: true, accountId, status: 'active' }
+    return { ok: true, accountId, status: trialCheckout ? 'trialing' : 'active' }
   }
 
   if (type === 'invoice.paid') {
@@ -161,12 +164,13 @@ export async function applyBillingEvent({ event, store, kv = null }) {
   }
 
   if (type === 'customer.subscription.updated') {
-    const status = object.status === 'active' || object.status === 'trialing' ? 'active' : object.status === 'past_due' ? 'past_due' : 'canceled'
+    const status = object.status === 'trialing' ? 'trialing' : object.status === 'active' ? 'active' : object.status === 'past_due' ? 'past_due' : 'canceled'
     await store.setSubscription(accountId, {
       subscriptionStatus: status,
       stripeCustomerId: String(object.customer || ''),
       stripeSubscriptionId: String(object.id || ''),
     })
+    if (status === 'active') await store.resetPeriod(accountId)
     return { ok: true, accountId, status }
   }
 

@@ -816,11 +816,11 @@ export default function App() {
       : route.name === 'handbook' || route.name === 'steps' || route.name === 'after' || route.name === 'pack' || route.name === 'prep' || route.name === 'docs' || route.name === 'roadmap' || route.name === 'guides' || route.name === 'guide' || route.name === 'resources' || route.name === 'scam' || route.name === 'moving' || route.name === 'rights' || route.name === 'rights-movein' || route.name === 'utility' || route.name === 'youth' || route.name === 'install' || route.name === 'partners'
         ? 'handbook'
         : route.name === 'tools' || route.name === 'rent' || route.name === 'listing-check' || route.name === 'search' || route.name === 'plan' || route.name === 'waitlist' || route.name === 'match-alerts' || route.name === 'income-check' || route.name === 'viewing'
-          ? 'tools'
+          ? 'handbook'
           : route.name === 'pricing'
             ? 'pricing'
             : route.name === 'detail'
-              ? 'tools'
+              ? 'handbook'
               : 'home'
   const navSelect = (id) => {
     setAssistantOpen(false)

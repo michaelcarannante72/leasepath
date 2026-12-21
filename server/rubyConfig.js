@@ -29,6 +29,13 @@ export function rubySecondsCap(env = {}) {
   return rubyMinutes(env) * 60
 }
 
+export const RUBY_TRIAL_MINUTES = 5
+export const RUBY_TRIAL_DAYS = 3
+
+export function rubyTrialSecondsCap() {
+  return RUBY_TRIAL_MINUTES * 60
+}
+
 export function rubyPriceLabel(env = {}) {
   const label = String(env.RUBY_PRICE_LABEL || '').trim()
   return label || DEFAULT_PRICE_LABEL

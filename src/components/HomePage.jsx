@@ -3,9 +3,9 @@ import { RUBY_MINUTES_PER_MONTH, RUBY_PRICE_LABEL } from '../rubyProduct.js'
 
 const VOUCHER_LINKS = [
   { href: '#/plan', title: 'Save your voucher', detail: 'Keep the figures from your letter on this phone. Search can compare sample rents with them.' },
-  { href: '#/handbook', title: 'Voucher Resources', detail: 'Self-serve guides, checklists, and letter tools for people doing the hunt themselves.' },
-  { href: '#/rent-calculator', title: 'Rent-limit calculator', detail: 'Compare an asking rent with the dollar amount you enter.' },
-  { href: '#/listing-check', title: 'Listing checker', detail: 'Paste a listing and check rent, fees, and scam signals.' },
+  { href: '#/handbook', title: 'NYC Housing Assistance & Voucher Guides', detail: 'Self-serve guides and a voucher saver for people doing the hunt themselves.' },
+  { href: '#/rent-calculator', title: 'Rent Budget Calculator', detail: 'See what monthly rent fits the dollar amount you enter.' },
+  { href: '#/listing-check', title: 'Scam Checker', detail: 'Paste a listing and spot red flags before you send money.' },
 ]
 
 const HOW_STEPS = [
@@ -37,13 +37,13 @@ export function HomePage() {
             <p className="lp-lede">
               {tx('Tell her your budget and bedrooms. She checks listings and writes your landlord messages. You send them with one tap.')}
             </p>
-            <p className="lp-hero-price">{RUBY_PRICE_LABEL} · {RUBY_MINUTES_PER_MONTH} {tx('live minutes/month')}</p>
+            <p className="lp-hero-price">{RUBY_PRICE_LABEL} · {RUBY_MINUTES_PER_MONTH} {tx('minutes of live agent time each month')}</p>
             <div className="lp-hero-actions">
               <a className="lp-btn lp-btn-ruby" href="#/pricing">{tx('Start with Ruby — $19/mo')}</a>
               <a className="lp-btn lp-btn-ghost" href="#/ruby">{tx('Start Video Call')}</a>
             </div>
             <p className="lp-hero-secondary">
-              <a href="#/tools">{tx('Free renter tools')}</a>
+              <a href="#/handbook">{tx('Free Resources')}</a>
             </p>
             <p className="lp-fine">{tx('Ruby is an AI assistant, not a person. Not affiliated with any government agency.')}</p>
           </div>
@@ -56,22 +56,23 @@ export function HomePage() {
                 <p className="lp-ruby-card-name">{tx('Ruby')}</p>
                 <p className="lp-ruby-card-status"><span className="lp-live-dot" aria-hidden="true" />{tx('Live persona · AI, not a person')}</p>
               </div>
-              <p className="lp-ruby-chip">{RUBY_MINUTES_PER_MONTH} {tx('min / mo')}</p>
+              <p className="lp-ruby-chip">{RUBY_MINUTES_PER_MONTH} {tx('minutes of live agent time each month')}</p>
             </header>
-            <div className="lp-ruby-card-search">
-              <p className="lp-ruby-card-label">{tx('Example search')}</p>
-              <p>{tx('Budget $3,400 · 1 bedroom · NYC')}</p>
-              <div className="lp-ruby-listing">
-                <strong>{tx('Sunlit 1-bed near the train')}</strong>
-                <span>{tx('Asking $3,250 · fits the dollar limit')}</span>
+            <div className="lp-imessage" aria-label={tx('Example conversation with Ruby')}>
+              <div className="lp-imessage-row is-you">
+                <p className="lp-imessage-who">{tx('You')}</p>
+                <p className="lp-imessage-bubble">{tx("I'm looking for a 1-bedroom in NYC under $3,400.")}</p>
               </div>
-            </div>
-            <div className="lp-ruby-card-approve">
-              <p className="lp-ruby-card-label">{tx('Approve queue')}</p>
-              <p>{tx('Draft ready for the landlord. Nothing sends until you tap.')}</p>
-              <div className="lp-hero-actions">
-                <span className="lp-btn lp-btn-ruby">{tx('Approve')}</span>
-                <span className="lp-btn lp-btn-ghost">{tx('Decline')}</span>
+              <div className="lp-imessage-row is-ruby">
+                <p className="lp-imessage-who">{tx('Ruby — AI Apartment Hunter · video agent')}</p>
+                <p className="lp-imessage-bubble">{tx('Found a sunlit 1-bed near the train for $3,250/mo. I drafted your landlord note — tap Approve whenever you want me to send it.')}</p>
+              </div>
+              <div className="lp-imessage-approve">
+                <p className="lp-fine">{tx('Ruby is an AI video agent, not a person. Nothing sends until you tap.')}</p>
+                <div className="lp-hero-actions">
+                  <span className="lp-btn lp-btn-ruby">{tx('Approve')}</span>
+                  <span className="lp-btn lp-btn-ghost">{tx('Decline')}</span>
+                </div>
               </div>
             </div>
           </aside>
@@ -100,14 +101,14 @@ export function HomePage() {
             <article className="lp-tier lp-tier-paid">
               <p className="lp-tier-label">{tx('Paid · Ruby')}</p>
               <h3>{tx('AI apartment hunter')}</h3>
-              <p>{RUBY_PRICE_LABEL}. {RUBY_MINUTES_PER_MONTH} {tx('live Ruby minutes each month. Ruby searches, drafts inquiries, and waits for your Approve tap.')}</p>
+              <p>{RUBY_PRICE_LABEL}. {RUBY_MINUTES_PER_MONTH} {tx('minutes of live agent time each month. Ruby searches, drafts inquiries, and waits for your Approve tap.')}</p>
               <a className="lp-btn lp-btn-ruby" href="#/pricing">{tx('Start with Ruby — $19/mo')}</a>
             </article>
             <article className="lp-tier">
               <p className="lp-tier-label">{tx('Free')}</p>
-              <h3>{tx('Self-serve search kit')}</h3>
-              <p>{tx('Calculators, listing checks, and checklists for renters who want to hunt on their own.')}</p>
-              <a className="lp-btn lp-btn-ghost" href="#/tools">{tx('Open free tools')}</a>
+              <h3>{tx('NYC Renter Resources')}</h3>
+              <p>{tx('Rent Budget Calculator, Scam Checker, viewing checklist, and housing assistance guides. Always free, no signup needed.')}</p>
+              <a className="lp-btn lp-btn-ghost" href="#/handbook">{tx('Open free Resources')}</a>
             </article>
           </div>
         </div>

@@ -210,19 +210,23 @@ export function ResourcesPage() {
         </ul>
       </nav>
 
-      <div className="feature-tiles">
-        <a className="feature-tile borough-guides-callout" href="#/guides" aria-labelledby="borough-guides-title">
-          <span className="feature-tile-icon" aria-hidden="true"><Icon name="pin" size={22} /></span>
-          <strong id="borough-guides-title" className="feature-tile-title">{tx("Borough voucher-renter guides")}</strong>
-          <span className="feature-tile-body">{tx("Transit notes, HRA Benefits Access and SNAP centers (addresses from HRA), and tips for each borough.")}</span>
-          <span className="feature-tile-cta">{tx("Open borough guides")} <span aria-hidden="true">→</span></span>
+      <div className="feature-tiles resource-hub-grid">
+        <a className="feature-tile resource-hub-card borough-guides-callout" href="#/guides" aria-labelledby="borough-guides-title">
+          <span className="resource-hub-icon feature-tile-icon" aria-hidden="true"><Icon name="pin" size={18} /></span>
+          <span className="resource-hub-copy">
+            <strong id="borough-guides-title" className="feature-tile-title">{tx("Borough voucher-renter guides")}</strong>
+            <span className="feature-tile-body">{tx("Transit notes, HRA Benefits Access and SNAP centers, and tips for each borough.")}</span>
+          </span>
+          <span className="resource-hub-chevron" aria-hidden="true"><Icon name="chevron" size={18} /></span>
         </a>
 
-        <a className="feature-tile partners-callout" href="#/partners" aria-labelledby="partners-callout-title">
-          <span className="feature-tile-icon" aria-hidden="true"><Icon name="card" size={22} /></span>
-          <strong id="partners-callout-title" className="feature-tile-title">{tx("Legal aid and nonprofit partners")}</strong>
-          <span className="feature-tile-body">{tx("Legal Aid Society, Housing Court Answers, the NYC Tenant Helpline, Office of Civil Justice, and more — filterable by borough.")}</span>
-          <span className="feature-tile-cta">{tx("Open partner directory")} <span aria-hidden="true">→</span></span>
+        <a className="feature-tile resource-hub-card partners-callout" href="#/partners" aria-labelledby="partners-callout-title">
+          <span className="resource-hub-icon feature-tile-icon" aria-hidden="true"><Icon name="card" size={18} /></span>
+          <span className="resource-hub-copy">
+            <strong id="partners-callout-title" className="feature-tile-title">{tx("Legal aid and nonprofit partners")}</strong>
+            <span className="feature-tile-body">{tx("Legal Aid Society, Housing Court Answers, the NYC Tenant Helpline, and more.")}</span>
+          </span>
+          <span className="resource-hub-chevron" aria-hidden="true"><Icon name="chevron" size={18} /></span>
         </a>
       </div>
 

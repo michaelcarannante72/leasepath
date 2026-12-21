@@ -1,11 +1,12 @@
 import { tx } from '../i18nAuto.js'
+import { Icon } from './Icon.jsx'
 import { RUBY_MINUTES_PER_MONTH, RUBY_PRICE_LABEL } from '../rubyProduct.js'
 
 const VOUCHER_LINKS = [
-  { href: '#/plan', title: 'Save your voucher', detail: 'Keep the figures from your letter on this phone. Search can compare sample rents with them.' },
-  { href: '#/handbook', title: 'NYC Housing Assistance & Voucher Guides', detail: 'Self-serve guides and a voucher saver for people doing the hunt themselves.' },
-  { href: '#/rent-calculator', title: 'Rent Budget Calculator', detail: 'See what monthly rent fits the dollar amount you enter.' },
-  { href: '#/listing-check', title: 'Scam Checker', detail: 'Paste a listing and spot red flags before you send money.' },
+  { href: '#/plan', title: 'Save your voucher', detail: 'Keep the figures from your letter on this phone. Search can compare sample rents with them.', icon: 'heart' },
+  { href: '#/handbook', title: 'NYC Housing Assistance & Voucher Guides', detail: 'Self-serve guides and a voucher saver for people doing the hunt themselves.', icon: 'blog' },
+  { href: '#/rent-calculator', title: 'Rent Budget Calculator', detail: 'See what monthly rent fits the dollar amount you enter.', icon: 'card' },
+  { href: '#/listing-check', title: 'Scam Checker', detail: 'Paste a listing and spot red flags before you send money.', icon: 'search' },
 ]
 
 const HOW_STEPS = [
@@ -119,12 +120,16 @@ export function HomePage() {
           <p className="lp-kicker">{tx('Separate self-serve section')}</p>
           <h2 id="voucher-resources-title">{tx('Voucher Resources')}</h2>
           <p className="lp-lede">{tx('Looking for voucher paperwork tools? They live here, apart from Ruby. Save your voucher details on this phone and use the free guides at your own pace.')}</p>
-          <ul className="lp-tool-grid">
+          <ul className="resource-hub-grid">
             {VOUCHER_LINKS.map((tool) => (
               <li key={tool.href}>
-                <a href={tool.href}>
-                  <strong>{tx(tool.title)}</strong>
-                  <span>{tx(tool.detail)}</span>
+                <a className="resource-hub-card" href={tool.href}>
+                  <span className="resource-hub-icon" aria-hidden="true"><Icon name={tool.icon} size={18} /></span>
+                  <span className="resource-hub-copy">
+                    <strong>{tx(tool.title)}</strong>
+                    <span>{tx(tool.detail)}</span>
+                  </span>
+                  <span className="resource-hub-chevron" aria-hidden="true"><Icon name="chevron" size={18} /></span>
                 </a>
               </li>
             ))}

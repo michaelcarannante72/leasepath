@@ -31,15 +31,18 @@ export function policyHtml(slug) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(page.title)} · LeasePath</title>
-  <meta name="theme-color" content="#1C2D42">
+  <meta name="theme-color" content="#0B0D12">
   <meta name="description" content="${escapeHtml(page.title)} for LeasePath, a practice guide for people with a New York City housing voucher.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="canonical" href="https://leasepath.app/${slug}">
   <style>
-    body { margin: 0; font-family: Inter, system-ui, sans-serif; color: #1c2d42; background: #fff; }
+    @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('/fonts/manrope-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/space-grotesk-latin.woff2') format('woff2'); }
+    body { margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: #FFFFFF; background: #0B0D12; }
     main { max-width: 40rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
-    a { color: #1c2d42; }
-    p { line-height: 1.55; }
+    h1 { font-family: "Space Grotesk", "Segoe UI", sans-serif; letter-spacing: -0.02em; }
+    a { color: #FDA4AF; }
+    p { line-height: 1.55; color: #B4BCD0; }
   </style>
 </head>
 <body>

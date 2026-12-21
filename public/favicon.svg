@@ -1,9 +1,9 @@
 <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="512" height="512" rx="112" fill="#1C2D42"/>
-  <path d="M120 380 H392 V340 H160 V340" stroke="#F2A900" stroke-width="20" stroke-linecap="round"/>
-  <path d="M160 340 H392 V300 H200" stroke="#F8F9FA" stroke-width="16" stroke-linecap="round"/>
-  <path d="M200 300 H392 V260 H240" stroke="#F8F9FA" stroke-width="16" stroke-linecap="round"/>
-  <path d="M240 260 H392 V220 H280" stroke="#F8F9FA" stroke-width="16" stroke-linecap="round"/>
-  <path d="M280 220 V150 L336 110 L392 150 V220 H280 Z" fill="#A04A2C" stroke="#F8F9FA" stroke-width="12" stroke-linejoin="round"/>
-  <circle cx="370" cy="180" r="6" fill="#F2A900"/>
+  <rect width="512" height="512" rx="112" fill="#0B0D12"/>
+  <path d="M120 380 H392 V340 H160 V340" stroke="#E11D48" stroke-width="20" stroke-linecap="round"/>
+  <path d="M160 340 H392 V300 H200" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+  <path d="M200 300 H392 V260 H240" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+  <path d="M240 260 H392 V220 H280" stroke="#FFFFFF" stroke-width="16" stroke-linecap="round"/>
+  <path d="M280 220 V150 L336 110 L392 150 V220 H280 Z" fill="#E11D48" stroke="#FFFFFF" stroke-width="12" stroke-linejoin="round"/>
+  <circle cx="370" cy="180" r="6" fill="#FDA4AF"/>
 </svg>

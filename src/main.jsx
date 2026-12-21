@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import './install.js'
 import './index.css'
 import './ruby.css'
+import './obsidian.css'
 import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(

@@ -1,17 +1,17 @@
 const PALETTES = [
-  ['#a04a2c', '#7c3820', '#f2a900', '#f7efe4'],
-  ['#1c2d42', '#31475f', '#e7edf3', '#f4e7c4'],
-  ['#6d4a38', '#4d3326', '#f2a900', '#f6efe6'],
-  ['#3d5a4c', '#24382f', '#d7ebe0', '#f2a900'],
-  ['#7c3d49', '#542833', '#f2a900', '#f8ece8'],
-  ['#3e4c66', '#1c2d42', '#f4e1b5', '#e7edf5'],
+  ['#E11D48', '#BE123C', '#FDA4AF', '#181C28'],
+  ['#12151E', '#181C28', '#B4BCD0', '#242B3D'],
+  ['#BE123C', '#9F1239', '#FB7185', '#181C28'],
+  ['#181C28', '#12151E', '#B4BCD0', '#E11D48'],
+  ['#9F1239', '#881337', '#FDA4AF', '#181C28'],
+  ['#242B3D', '#12151E', '#FFFFFF', '#181C28'],
 ]
 
 export function Building({ tone = 0 }) {
   const [wall, trim, glass, step] = PALETTES[tone % PALETTES.length]
   return (
     <svg className="facade" viewBox="0 0 320 200" aria-hidden="true">
-      <rect width="320" height="200" fill="#e7ebef" />
+      <rect width="320" height="200" fill="#0B0D12" />
       <rect x="36" y="28" width="248" height="172" fill={wall} />
       <rect x="48" y="40" width="52" height="40" fill={glass} />
       <rect x="134" y="40" width="52" height="40" fill={glass} />

@@ -77,35 +77,38 @@ export function comingSoonHtml() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1C2D42">
+<meta name="theme-color" content="#0B0D12">
 <title>LeasePath</title>
 <meta name="description" content="Coming soon to a New York City neighborhood near you.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <style>
-  :root { color-scheme: light; }
+  :root { color-scheme: dark; }
   * { box-sizing: border-box; }
+  @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('/fonts/manrope-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/space-grotesk-latin.woff2') format('woff2'); }
   body {
     margin: 0;
     min-height: 100vh;
     display: flex;
     align-items: center;
-    background: #f4f7fb;
-    color: #1c2d42;
-    font-family: Inter, "Segoe UI", system-ui, sans-serif;
+    background: #0B0D12;
+    color: #FFFFFF;
+    font-family: Manrope, "Segoe UI", system-ui, sans-serif;
     font-size: 17px;
     line-height: 1.5;
   }
   main { width: 100%; max-width: 34rem; margin: 0 auto; padding: 2.5rem 1.5rem 3rem; }
-  .rule { width: 3.5rem; height: 4px; border: 0; margin: 0 0 1.6rem; background: #f2a900; }
+  .rule { width: 3.5rem; height: 4px; border: 0; margin: 0 0 1.6rem; background: #E11D48; }
   h1 {
     margin: 0 0 1.4rem;
+    font-family: "Space Grotesk", "Segoe UI", sans-serif;
     font-size: clamp(1.9rem, 7vw, 2.6rem);
     line-height: 1.12;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     font-weight: 700;
   }
-  p { margin: 0 0 0.7rem; color: #5c6b7a; }
-  a { color: #1c2d42; font-weight: 600; text-underline-offset: 3px; }
+  p { margin: 0 0 0.7rem; color: #B4BCD0; }
+  a { color: #FDA4AF; font-weight: 600; text-underline-offset: 3px; }
   .small { margin-top: 1.8rem; font-size: 0.86rem; }
 </style>
 </head>

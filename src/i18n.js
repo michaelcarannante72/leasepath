@@ -68,7 +68,7 @@ const EN = {
 
   'resources.eyebrow': 'Resource Navigator',
   'resources.title': 'NYC resources for housing, food, health, and legal help',
-  'resources.lede': 'No sign-in. For anyone in New York City who needs help — with or without a voucher. Community groups and official city programs, with the agency site as the source of record. HASA-specific help is labeled in its own section.',
+  'resources.lede': 'No sign-in. For anyone in New York City who needs help — with or without a voucher. HASA-specific help is labeled in its own section.',
   'resources.helpNow': 'Need help now?',
   'resources.shelter': 'Need shelter tonight? Call 311',
   'resources.crisis': 'Call or text 988 for a mental health crisis',
@@ -163,7 +163,7 @@ const ES = {
 
   'resources.eyebrow': 'Navegadora de Recursos',
   'resources.title': 'Recursos de NYC para vivienda, comida, salud y ayuda legal',
-  'resources.lede': 'Sin cuenta. Para cualquiera en la ciudad de Nueva York que necesite ayuda — con o sin vale. Grupos de la comunidad y programas oficiales de la ciudad, con el sitio de la agencia como fuente. La ayuda específica de HASA está marcada en su propia sección.',
+  'resources.lede': 'Sin cuenta. Para cualquiera en la ciudad de Nueva York que necesite ayuda — con o sin vale. La ayuda específica de HASA está marcada en su propia sección.',
   'resources.helpNow': '¿Necesitas ayuda ahora?',
   'resources.shelter': '¿Necesitas refugio esta noche? Llama al 311',
   'resources.crisis': 'Llama o manda texto al 988 si estás en crisis de salud mental',

@@ -1,0 +1,606 @@
+/* Obsidian & Ruby: site-wide source of truth. Loaded after index.css and ruby.css. */
+
+:root {
+  --obsidian: #0B0D12;
+  --surface: #12151E;
+  --inset: #181C28;
+  --hairline: #242B3D;
+  --ink: #FFFFFF;
+  --body: #B4BCD0;
+  --caption: #7E88A2;
+  --ruby: #E11D48;
+  --ruby-hover: #BE123C;
+  --ruby-soft: rgba(225, 29, 72, 0.14);
+  --ruby-line: rgba(225, 29, 72, 0.35);
+  --ruby-text: #FDA4AF;
+  --ruby-text-strong: #FB7185;
+  --navy: #FFFFFF;
+  --brick: #FDA4AF;
+  --terracotta: #E11D48;
+  --gold: #E11D48;
+  --bg: #0B0D12;
+  --card: #12151E;
+  --line: #242B3D;
+  --line-strong: #242B3D;
+  --muted: #B4BCD0;
+  --navy-soft: #181C28;
+  --gold-soft: rgba(225, 29, 72, 0.14);
+  --terracotta-soft: rgba(225, 29, 72, 0.14);
+  --ok: #FDA4AF;
+  --ok-bg: rgba(225, 29, 72, 0.14);
+  --watch: #FB7185;
+  --watch-bg: rgba(225, 29, 72, 0.14);
+  --note: #B4BCD0;
+  --note-bg: #181C28;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --lp-bg: #0B0D12;
+  --lp-bg-2: #12151E;
+  --lp-ink: #FFFFFF;
+  --lp-muted: #B4BCD0;
+  --lp-line: #242B3D;
+  --lp-glass: #12151E;
+  --lp-ruby: #E11D48;
+  --lp-ruby-deep: #BE123C;
+  --lp-rose: #FDA4AF;
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--obsidian);
+  font-family: Manrope, "Segoe UI", sans-serif;
+}
+
+html, body, #root {
+  background: var(--obsidian);
+  color: var(--ink);
+}
+
+body {
+  font-family: Manrope, "Segoe UI", sans-serif;
+}
+
+h1, h2, h3, .brand-name, .lp-home h1, .lp-hub h1, .lp-pricing h1, .lp-ruby h1, .lp-approve h1 {
+  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.app,
+.app:not(.is-leasebot-only) {
+  background:
+    radial-gradient(900px 420px at 12% -10%, rgba(225, 29, 72, 0.12), transparent 60%),
+    var(--obsidian);
+  color: var(--ink);
+}
+
+.stage, .view, .page, .landing, .lp-home, .lp-hub, .lp-pricing, .lp-ruby, .lp-approve {
+  color: var(--ink);
+}
+
+.lede, .pitch, .lp-lede, .page > p, .page li, .fine, .source-line, .lp-fine, .muted {
+  color: var(--body);
+}
+
+.fine, .source-line, .topbar-note, .sample-label, .lp-kicker, .eyebrow, .account-email, .dock-label {
+  color: var(--caption);
+}
+
+.eyebrow, .lp-kicker, .lp-tier-label, .lp-intake-progress, .lp-ruby-card-label {
+  color: var(--ruby-text);
+}
+
+a { color: var(--ruby-text); }
+.brand, .site-footer a:not(.popular-search-chip), .topnav button, .dock-tab, .dock-center {
+  color: inherit;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+main.stage:focus-visible {
+  outline: 3px solid var(--ruby-text);
+  outline-offset: 3px;
+}
+
+::selection { color: var(--obsidian); background: var(--ruby-text); }
+
+.skip-link {
+  background: var(--ruby);
+  color: #fff;
+}
+.skip-link:focus, .skip-link:focus-visible {
+  outline: 3px solid var(--ruby-text);
+}
+
+/* Header, dock, footer */
+.topbar,
+.app:not(.is-leasebot-only) .topbar {
+  background: rgba(11, 13, 18, 0.94);
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink);
+}
+.brand, .brand-name, .app:not(.is-leasebot-only) .brand-name { color: var(--ink); }
+.brand-name span { color: var(--ruby); }
+
+.topnav button,
+.app:not(.is-leasebot-only) .topnav button {
+  color: var(--body);
+  background: transparent;
+}
+.topnav button:hover,
+.app:not(.is-leasebot-only) .topnav button:hover {
+  background: var(--inset);
+  color: var(--ink);
+}
+.topnav button.is-active,
+.app:not(.is-leasebot-only) .topnav button.is-active {
+  color: var(--ink);
+  background: var(--inset);
+  box-shadow: inset 0 -2px 0 var(--ruby);
+}
+.topnav button.is-ruby,
+.app:not(.is-leasebot-only) .topnav button.is-ruby {
+  background: var(--ruby);
+  color: #fff;
+  box-shadow: none;
+}
+
+.dock,
+.app:not(.is-leasebot-only) .dock {
+  background: var(--obsidian);
+  border-top: 1px solid var(--hairline);
+  color: var(--ink);
+  box-shadow: none;
+}
+.dock-tab, .dock-center, .dock-label, .dock-icon,
+.app:not(.is-leasebot-only) .dock-label,
+.app:not(.is-leasebot-only) .dock-tab,
+.app:not(.is-leasebot-only) .dock-center .dock-label {
+  color: #B4BCD0;
+}
+.dock-tab .dock-icon, .dock-tab .dock-label { color: #B4BCD0; }
+.dock-tab.is-active, .dock-tab.is-active .dock-icon, .dock-tab.is-active .dock-label,
+.app:not(.is-leasebot-only) .dock-tab.is-active .dock-label,
+.app:not(.is-leasebot-only) .dock-tab.is-active .dock-icon {
+  color: #FFFFFF;
+}
+.dock-tab.is-active::before { background: var(--ruby); }
+.dock-center.ruby-dock .dock-icon {
+  background: var(--ruby);
+  color: #fff;
+  border: 3px solid var(--obsidian);
+  box-shadow: 0 0 0 1px rgba(225, 29, 72, 0.35);
+}
+.dock-center.ruby-dock .dock-label,
+.dock-center.ruby-dock.is-active .dock-label,
+.app:not(.is-leasebot-only) .dock-center.ruby-dock .dock-label {
+  color: var(--ruby-text);
+}
+
+.site-footer, .site-footer a:not(.popular-search-chip), .not-affiliated,
+.app:not(.is-leasebot-only) .site-footer,
+.app:not(.is-leasebot-only) .site-footer a:not(.popular-search-chip),
+.app:not(.is-leasebot-only) .not-affiliated {
+  color: var(--body);
+  border-color: var(--hairline);
+}
+.site-footer h2 { color: var(--caption); }
+
+/* Surfaces */
+.card, .panel, .empty, .post-card, .search-panel, .how-strip, .apply-card, .setup-cta,
+.choice, .step, .facts div, .cookie-prompt, .account-dialog, .setup-modal,
+.sheet, .bubble-assistant, .suggestions button, .popular-search-chip, .saved-count, .pill,
+.plan-pill, .timer, .journey-card, .feature-tile, .category-tile, .lp-tier, .lp-tool-grid a,
+.lp-approve li, .lp-ruby-video, .lp-transcript, .lp-prefs, .lp-preview-tools, .lp-how li,
+.lp-intake-card, .lp-ruby-card, .lp-ruby-results, .lp-ruby-listing-card, .page .panel,
+.page aside[class$="-callout"], .plan-tools, .install-guide, .hc-scam-note, .tool-links a,
+.chip-links a, .consent-bar, .offline-banner, .next-action, .apply-panel, .landing-hero .apply-panel {
+  background: var(--surface);
+  border-color: var(--hairline);
+  color: var(--ink);
+  box-shadow: none;
+}
+
+.page, .app:not(.is-leasebot-only) .page, .app:not(.is-leasebot-only) .card, .app:not(.is-leasebot-only) .panel {
+  background: transparent;
+  color: var(--ink);
+}
+.card, .panel, .empty, .post-card, .search-panel {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+}
+
+.account-dialog, .setup-modal, .sheet, .delete-dialog {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+}
+.account-dialog::backdrop, .sheet-backdrop, .modal-backdrop {
+  background: rgba(11, 13, 18, 0.72);
+}
+
+.search-field, .age-confirm, .account-switch, .apply-note, .step-mark, .after-tag,
+.lp-imessage, .lp-ruby-card-search, .lp-ruby-card-approve, .lp-approve pre {
+  background: var(--inset);
+  border-color: var(--hairline);
+  color: var(--ink);
+}
+
+/* Forms */
+input, select, textarea,
+.app:not(.is-leasebot-only) input,
+.app:not(.is-leasebot-only) select,
+.app:not(.is-leasebot-only) textarea,
+.plan-form input, .plan-form select, .setup-fields label input, .setup-fields label select,
+.finder-form input, .stack input, .stack select, .lp-intake-card input, .lp-prefs input,
+.lp-prefs select, .lp-preview-tools textarea, .lp-ruby-listing-card textarea {
+  background: var(--inset);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+}
+input::placeholder, textarea::placeholder, .search-field input::placeholder {
+  color: var(--caption);
+  opacity: 1;
+}
+input:disabled, select:disabled, textarea:disabled, button:disabled {
+  color: var(--caption);
+  opacity: 1;
+}
+.button:disabled, .lp-btn:disabled, .account-button:disabled {
+  background: var(--inset);
+  color: var(--caption);
+  border-color: var(--hairline);
+  cursor: not-allowed;
+}
+input[type="checkbox"], input[type="radio"] { accent-color: var(--ruby); }
+.search-field select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23FFFFFF' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+/* Buttons */
+.button, .hero-cta, .show-apartments, .card-call, .help-call,
+.text-button:not(.ruby-theme .text-button),
+.button:not(.ruby-theme .button):not(.button-quiet),
+.lp-btn-ruby, .lp-btn-primary, .install-button,
+.app:not(.is-leasebot-only) .button:not(.ruby-theme .button):not(.button-quiet) {
+  background: var(--ruby);
+  border-color: var(--ruby);
+  color: #fff;
+  box-shadow: none;
+}
+.button:hover, .hero-cta:hover, .show-apartments:hover, .card-call:hover, .help-call:hover,
+.button:not(.ruby-theme .button):not(.button-quiet):hover,
+.lp-btn-ruby:hover, .install-button:hover,
+.app:not(.is-leasebot-only) .button:not(.ruby-theme .button):not(.button-quiet):hover {
+  background: var(--ruby-hover);
+  border-color: var(--ruby-hover);
+  color: #fff;
+}
+.account-button {
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  color: #fff;
+}
+.account-button:hover {
+  background: var(--inset);
+  border-color: var(--ruby-line);
+  color: #fff;
+}
+
+.button-quiet, .button-secondary, .card-link, .lp-btn:not(.lp-btn-ruby):not(.lp-btn-primary), .lp-btn-ghost,
+.button-quiet:not(.ruby-theme .button),
+.app:not(.is-leasebot-only) .button-quiet:not(.ruby-theme .button),
+.app:not(.is-leasebot-only) .install-button {
+  background: var(--inset);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+}
+.button-quiet:hover, .button-secondary:hover, .card-link:hover, .lp-btn:not(.lp-btn-ruby):not(.lp-btn-primary):hover, .lp-btn-ghost:hover {
+  background: var(--surface);
+  border-color: var(--ruby-line);
+  color: var(--ink);
+}
+
+.delete-open, .delete-go, .danger-zone .button {
+  background: var(--ruby) !important;
+  color: #fff !important;
+}
+.danger-zone { background: var(--surface); border-color: var(--ruby-line); }
+.danger-zone h2, .form-error, .account-delete { color: var(--ruby-text); }
+
+.lp-btn-primary { background: var(--ruby); color: #fff; }
+.chip.is-pressed, .rent-share-form .chip.is-pressed, .rent-share-form .chip:has(input:checked),
+.chip[aria-pressed="true"], .program-chip.is-on, .audience.audience-compact button.is-on,
+.search-band .program-chip.is-on, .home-search .program-chip.is-on,
+.community-jump .chip-category[aria-pressed="true"],
+.resources-page .category-tile[aria-pressed="true"], .chip-on,
+.home-search .program-chips button[aria-pressed="true"] {
+  background: var(--ruby);
+  border-color: var(--ruby);
+  color: #fff;
+}
+.chip, .program-chip, .filter-chip, .chip-category, .popular-search-chip,
+.app:not(.is-leasebot-only) .popular-search-chip {
+  background: var(--inset);
+  color: var(--ink);
+  border-color: var(--hairline);
+}
+.saved-count.is-on, .filter-chip, .pill-cityfheps, .pill-hasa, .pill-section8, .plan-pill[aria-current="page"] {
+  background: var(--ruby-soft);
+  border-color: var(--ruby-line);
+  color: var(--ruby-text);
+}
+.how-num, .lp-how-n, .journey-num, .feature-tile-icon, .step-mark, .roadmap-callout + * .step-mark {
+  background: var(--ruby);
+  color: #fff;
+  box-shadow: none;
+}
+.step-progress { background: var(--inset); }
+.step-progress span, .sample-label > span { background: var(--ruby); }
+.bubble-user { background: var(--ruby); color: #fff; }
+.choice.is-on { border-color: var(--ruby); box-shadow: inset 0 0 0 1px var(--ruby); background: var(--ruby-soft); }
+
+.plan-mark { background: var(--ruby-soft); color: var(--ruby-text); }
+.account-switch { background: var(--inset); }
+.account-switch button.is-on { background: var(--surface); color: var(--ink); }
+.account-empty { background: var(--ruby-soft); color: var(--ink); }
+
+.page a:not(.button):not(.chip):not(.popular-search-chip):not(.help-call):not(.resource-hub-card):not(.feature-tile):not(.icon-row):not(.card-call):not(.card-link),
+.site-footer a:not(.popular-search-chip),
+.after-link a, .fit-note a, .consent-links a,
+.lp-fine a, .lp-hero-secondary a, .lp-text-btn, .lp-ruby-cancel a, .lp-ruby-listing-card a {
+  color: var(--ruby-text);
+}
+
+.resource-hub-card, .lp-tool-grid a, .feature-tile, .icon-row, .icon-rows a,
+.lp-hub a, a.resource-hub-card, a.feature-tile, a.icon-row {
+  text-decoration: none;
+}
+.resource-hub-card strong, .feature-tile-title, .icon-row-label, .resource-card-name,
+.lp-tool-grid a strong, .resource-hub-copy strong {
+  text-decoration: none;
+  color: #FFFFFF;
+  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+  letter-spacing: -0.02em;
+}
+.feature-tile-body, .lp-tool-grid a span, .resource-hub-copy span,
+.resource-card-what {
+  text-decoration: none;
+  color: #B4BCD0;
+}
+
+.resource-hub-grid {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.resource-hub-card {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid #242B3D;
+  background: #12151E;
+  color: #FFFFFF;
+  text-decoration: none;
+}
+.resource-hub-card:hover, .resource-hub-card:focus-visible,
+.feature-tile:hover, .icon-row:hover, .icon-rows a:hover,
+.resources-page .category-tile:hover {
+  border-color: #E11D48;
+}
+.resource-hub-icon, .feature-tile-icon, .icon-row-icon, .category-tile-icon, .section-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(225, 29, 72, 0.14);
+  color: #FB7185;
+  box-shadow: none;
+}
+.resource-hub-copy { display: grid; gap: 2px; min-width: 0; }
+.resource-hub-copy strong, .feature-tile-title {
+  font-size: 0.98rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.resource-hub-copy span, .feature-tile-body {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: Manrope, "Segoe UI", sans-serif;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+.resource-hub-chevron, .icon-row-chev { color: #7E88A2; display: grid; place-items: center; }
+.feature-tiles.resource-hub-grid { margin-bottom: 18px; }
+.feature-tile.resource-hub-card { padding: 12px 14px; }
+.resources-page .category-tile {
+  min-height: 72px;
+  background: #12151E;
+  border: 1px solid #242B3D;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+.resources-page .category-tile[aria-pressed="true"] {
+  background: rgba(225, 29, 72, 0.14);
+  border-color: rgba(225, 29, 72, 0.35);
+  color: #FFFFFF;
+}
+.resources-page .category-tile[aria-pressed="true"] .category-tile-icon {
+  background: #E11D48;
+  color: #FFFFFF;
+}
+.icon-rows ul, .icon-rows-list {
+  background: transparent;
+  border: 0;
+  gap: 10px;
+}
+.icon-rows a, .icon-row {
+  background: #12151E;
+  border: 1px solid #242B3D;
+  border-radius: 16px;
+  color: #FFFFFF;
+  text-decoration: none;
+}
+.icon-rows li + li { border-top: 0; }
+.resource-card, .free-food-card, .resource-card-hasa {
+  background: #12151E;
+  border: 1px solid #242B3D;
+  color: #FFFFFF;
+}
+.resource-list .resource-card a, .resource-list .free-food-card a {
+  background: none;
+  border: 0;
+  color: #FDA4AF;
+  text-decoration: none;
+}
+
+@media (min-width: 760px) {
+  .resource-hub-grid, .feature-tiles.resource-hub-grid, .lp-tool-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+}
+
+.match-good, .flag-good { color: var(--ruby-text); }
+.match-good span, .flag-good, .flag-watch, .flag-note, .match-watch span, .match-note span {
+  background: var(--ruby-soft);
+  color: var(--ruby-text);
+}
+.match-watch, .flag-watch { color: var(--ruby-text-strong); }
+.match-note, .flag-note { color: var(--body); }
+
+/* Ruby product surfaces */
+.lp-hero::before,
+.app:not(.is-leasebot-only) {
+  background-image: none;
+}
+.app:not(.is-leasebot-only) {
+  background:
+    radial-gradient(900px 420px at 12% -10%, rgba(225, 29, 72, 0.12), transparent 60%),
+    var(--obsidian);
+}
+.lp-hero::before {
+  background:
+    radial-gradient(circle at 20% 20%, rgba(225, 29, 72, 0.16), transparent 42%),
+    radial-gradient(circle at 80% 10%, rgba(253, 164, 175, 0.08), transparent 36%);
+}
+.lp-hero-price, .lp-ruby-chip, .lp-minutes, .lp-trial-disclosure {
+  background: var(--ruby-soft);
+  border: 1px solid var(--ruby-line);
+  color: var(--ruby-text);
+}
+.lp-ruby-avatar {
+  background: var(--ruby);
+  box-shadow: none;
+}
+.lp-live-dot {
+  background: var(--ruby);
+  box-shadow: none;
+}
+.lp-imessage-row.is-you .lp-imessage-bubble {
+  background: var(--inset);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+}
+.lp-imessage-row.is-ruby .lp-imessage-bubble {
+  background: var(--ruby-soft);
+  color: var(--ink);
+  border: 1px solid var(--ruby-line);
+}
+.lp-imessage-row.is-you .lp-imessage-who { color: var(--caption); }
+.lp-imessage-row.is-ruby .lp-imessage-who { color: var(--ruby-text); }
+.lp-tier-paid {
+  border-color: var(--ruby-line);
+  box-shadow: none;
+  background: linear-gradient(180deg, rgba(225, 29, 72, 0.12), var(--surface));
+}
+.lp-call {
+  border-color: var(--ruby-line);
+  background: var(--surface);
+  box-shadow: none;
+}
+.lp-ruby-video { background: #05060a; }
+.lp-preview-banner, .lp-connecting {
+  background: var(--ruby-soft);
+  color: var(--ruby-text);
+  border: 1px solid var(--ruby-line);
+}
+.lp-ruby-card-glow { display: none; }
+
+.ruby-theme, .ruby-dock {
+  --ruby: #E11D48;
+  --ruby-deep: #BE123C;
+  --ruby-soft: rgba(225, 29, 72, 0.14);
+  --ruby-gold: #FDA4AF;
+  --ruby-gold-light: #FB7185;
+}
+.ruby-theme .sheet-head h2, .ruby-theme.ruby-intro h2, .ruby-theme .voice-status { color: var(--ink); }
+.ruby-theme .bubble-assistant {
+  background: var(--inset);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+  border-left: 3px solid var(--ruby);
+}
+.ruby-theme .suggestions button { color: var(--ruby-text); border-color: var(--ruby-line); }
+.ruby-theme .ruby-mic { background: var(--inset); color: var(--ink); border-color: var(--hairline); }
+.ruby-theme .ruby-send:disabled { background: var(--inset); color: var(--caption); }
+
+.topbar .lang-switch { background: var(--inset); border-color: var(--hairline); }
+.topbar .lang-switch button { color: var(--body); }
+.lang-switch button[aria-pressed="true"] { background: var(--ruby); color: #fff; }
+
+/* Heroes and leftover navy/gold art */
+.landing-hero, .page-hero, .hero-split, .search-band {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--hairline);
+}
+.landing-hero h1, .hero-text h1, .search-title, .page-hero h1 { color: var(--ink); }
+.landing-hero .pitch, .landing-hero .eyebrow, .page-hero .eyebrow, .page-hero-note, .hero-text .eyebrow {
+  color: var(--body);
+}
+.hero-skyline .sky-near, .page-hero-skyline .sky-near { fill: #0B0D12; }
+.hero-skyline .sky-windows rect, .page-hero-skyline .sky-windows rect { fill: #E11D48; }
+.ring-fill { stroke: #E11D48; }
+.pitch-quote, .hasa-block { border-color: var(--ruby); }
+.roadmap-feature { background: var(--surface); border-color: var(--hairline); color: var(--ink); }
+.phone-screen { background: var(--surface); color: var(--ink); }
+.mock-line, .mock-fit { color: var(--body); }
+.free-food-lead { background: var(--ruby-soft); color: var(--ink); }
+
+.leasebot-page, .stage:has(.leasebot-page), .leasebot-banner {
+  --lb-ink: #FFFFFF;
+  --lb-muted: #B4BCD0;
+  --lb-bg: #0B0D12;
+  --lb-panel: #12151E;
+  --lb-gold: #E11D48;
+  --lb-violet: #E11D48;
+  background: var(--obsidian);
+  color: var(--ink);
+}
+.leasebot-page .button:not(.ruby-theme .button):not(.button-quiet),
+.leasebot-banner .button, .leasebot-tiles .how-num, .help-now-link:hover, .help-now-link:focus-visible {
+  background: var(--ruby);
+  border-color: var(--ruby);
+  color: #fff;
+}
+.help-now-link { border-color: var(--ruby); color: var(--ink); }
+.leasebot-waitlist input { background: var(--inset); color: var(--ink); border-color: var(--hairline); }
+
+.consent-bar, .cookie-prompt, .offline-banner {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--hairline);
+}
+
+.save, .icon-button { background: var(--inset); color: var(--ink); }
+.save.is-saved, .button.is-saved { color: var(--ruby-text); }
+
+@media print {
+  html, body, .app, .page, .card { background: #fff; color: #111; }
+}

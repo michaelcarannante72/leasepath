@@ -117,7 +117,7 @@ test('robots.txt closes and the sitemap empties', async () => {
 test('the icon and fonts still serve, so the placeholder renders right', async () => {
   // Asset requests never reach the Worker (they are not in run_worker_first), so this
   // asserts the routing rule rather than a fetch: they must not be classified as pages.
-  for (const path of ['/favicon.svg', '/icons/icon-192.png', '/fonts/inter-latin.woff2', '/manifest.webmanifest']) {
+  for (const path of ['/favicon.svg', '/icons/icon-192.png', '/fonts/manrope-latin.woff2', '/manifest.webmanifest']) {
     assert.equal(isAssetPath(path), true, path)
   }
 })

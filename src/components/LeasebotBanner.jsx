@@ -18,24 +18,24 @@ export function LeasebotMascot({ size = 96, className = 'leasebot-mascot' } = {}
       aria-label={tx('Leasebot mascot')}
       xmlns="http://www.w3.org/2000/svg"
     >
-      <rect width="128" height="128" rx="32" fill="#1c2d42" />
-      <rect x="8" y="8" width="112" height="112" rx="26" fill="none" stroke="#f2a900" strokeWidth="4" />
-      <circle cx="96" cy="28" r="6" fill="#f2a900" />
-      <path d="M64 22 L64 32" stroke="#f2a900" strokeWidth="4" strokeLinecap="round" />
-      <path d="M32 62 L64 36 L96 62 V98 A12 12 0 0 1 84 110 H44 A12 12 0 0 1 32 98 Z" fill="#f4f7fb" />
-      <path d="M32 62 L64 36 L96 62" fill="none" stroke="#1c2d42" strokeWidth="3.5" strokeLinejoin="round" />
+      <rect width="128" height="128" rx="32" fill="#0B0D12" />
+      <rect x="8" y="8" width="112" height="112" rx="26" fill="none" stroke="#E11D48" strokeWidth="4" />
+      <circle cx="96" cy="28" r="6" fill="#E11D48" />
+      <path d="M64 22 L64 32" stroke="#E11D48" strokeWidth="4" strokeLinecap="round" />
+      <path d="M32 62 L64 36 L96 62 V98 A12 12 0 0 1 84 110 H44 A12 12 0 0 1 32 98 Z" fill="#12151E" />
+      <path d="M32 62 L64 36 L96 62" fill="none" stroke="#FFFFFF" strokeWidth="3.5" strokeLinejoin="round" />
       <g className="leasebot-eye">
-        <circle cx="54" cy="74" r="6" fill="#1c2d42" />
-        <circle cx="56" cy="72.5" r="2" fill="#fff" />
+        <circle cx="54" cy="74" r="6" fill="#FFFFFF" />
+        <circle cx="56" cy="72.5" r="2" fill="#0B0D12" />
       </g>
       <g className="leasebot-eye leasebot-eye-right">
-        <circle cx="74" cy="74" r="6" fill="#1c2d42" />
-        <circle cx="76" cy="72.5" r="2" fill="#fff" />
+        <circle cx="74" cy="74" r="6" fill="#FFFFFF" />
+        <circle cx="76" cy="72.5" r="2" fill="#0B0D12" />
       </g>
-      <path d="M56 88 Q64 96 72 88" fill="none" stroke="#a04a2c" strokeWidth="3" strokeLinecap="round" />
-      <circle cx="50" cy="82" r="3.5" fill="#f8c9b8" opacity="0.9" />
-      <circle cx="78" cy="82" r="3.5" fill="#f8c9b8" opacity="0.9" />
-      <rect x="58" y="100" width="12" height="10" rx="2" fill="#f2a900" />
+      <path d="M56 88 Q64 96 72 88" fill="none" stroke="#FDA4AF" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="50" cy="82" r="3.5" fill="#FB7185" opacity="0.9" />
+      <circle cx="78" cy="82" r="3.5" fill="#FB7185" opacity="0.9" />
+      <rect x="58" y="100" width="12" height="10" rx="2" fill="#E11D48" />
     </svg>
   )
 }

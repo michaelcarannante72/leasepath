@@ -109,7 +109,8 @@ test('no font is loaded from a third-party host', () => {
     assert.equal(/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(text), false, file)
     assert.equal(/rel="?preconnect"?.{0,80}fonts/.test(text), false, file)
   }
-  assert.ok(existsSync(new URL('../public/fonts/inter-latin.woff2', import.meta.url)))
+  assert.ok(existsSync(new URL('../public/fonts/manrope-latin.woff2', import.meta.url)))
+  assert.ok(existsSync(new URL('../public/fonts/space-grotesk-latin.woff2', import.meta.url)))
 })
 
 test('no marketing mail is sent from this repo, so no unsubscribe footer is needed yet', () => {

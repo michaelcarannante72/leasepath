@@ -17,33 +17,36 @@ function money(n) {
 }
 
 const PAGE_STYLE = `
-    body { margin: 0; font-family: Inter, system-ui, sans-serif; color: #1c2d42; background: #f4f7fb; }
-    a { color: #1c2d42; }
+    @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('/fonts/manrope-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/space-grotesk-latin.woff2') format('woff2'); }
+    body { margin: 0; font-family: Manrope, "Segoe UI", sans-serif; color: #FFFFFF; background: #0B0D12; }
+    a { color: #FDA4AF; }
     header, main, footer { max-width: 42rem; margin: 0 auto; padding: 1.25rem 1.25rem 0; }
     footer { padding-bottom: 3rem; }
-    h1 { font-size: 1.65rem; letter-spacing: -0.03em; line-height: 1.2; margin: 0.5rem 0 1rem; }
+    h1, h2 { font-family: "Space Grotesk", "Segoe UI", sans-serif; letter-spacing: -0.02em; }
+    h1 { font-size: 1.65rem; line-height: 1.2; margin: 0.5rem 0 1rem; }
     h2 { font-size: 1.05rem; margin: 1.75rem 0 0.6rem; }
-    p, li { line-height: 1.55; }
-    .eyebrow { color: #5c6b7a; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
-    .lede { color: #5c6b7a; }
-    .card { background: #fff; border: 1px solid #e3e8f0; border-radius: 16px; padding: 1rem 1.1rem; margin: 1rem 0; }
-    .limit { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; margin: 0.25rem 0; }
-    .source { font-size: 0.9rem; color: #5c6b7a; }
+    p, li { line-height: 1.55; color: #B4BCD0; }
+    .eyebrow { color: #7E88A2; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin: 0; }
+    .lede { color: #B4BCD0; }
+    .card { background: #12151E; border: 1px solid #242B3D; border-radius: 16px; padding: 1rem 1.1rem; margin: 1rem 0; }
+    .limit { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.03em; margin: 0.25rem 0; color: #FFFFFF; }
+    .source { font-size: 0.9rem; color: #7E88A2; }
     .links { display: grid; gap: 0.6rem; margin: 1rem 0; }
     .button {
       display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
-      padding: 0.55rem 1rem; border-radius: 999px; background: #1c2d42; color: #fff;
+      padding: 0.55rem 1rem; border-radius: 999px; background: #E11D48; color: #fff;
       font-weight: 700; text-decoration: none;
     }
-    .button-quiet { background: #fff; color: #1c2d42; border: 1px solid #e3e8f0; }
+    .button-quiet { background: #181C28; color: #FFFFFF; border: 1px solid #242B3D; }
     .tips { padding-left: 1.1rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.75rem 0 0; }
     .chip {
       display: inline-flex; align-items: center; min-height: 36px; padding: 0.3rem 0.75rem;
-      border-radius: 999px; border: 1px solid #e3e8f0; background: #fff;
-      font-size: 0.82rem; font-weight: 700; text-decoration: none; color: #1c2d42;
+      border-radius: 999px; border: 1px solid #242B3D; background: #181C28;
+      font-size: 0.82rem; font-weight: 700; text-decoration: none; color: #FFFFFF;
     }
-    .chip.is-current { background: #1c2d42; color: #fff; border-color: #1c2d42; }
+    .chip.is-current { background: #E11D48; color: #fff; border-color: #E11D48; }
     .index-groups { display: grid; gap: 1.5rem; }
     .cta { margin-top: 1.5rem; }
     nav.crumb { font-size: 0.9rem; margin-bottom: 0.5rem; }
@@ -57,7 +60,7 @@ function shell({ title, description, canonical, body }) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeHtml(title)}</title>
-  <meta name="theme-color" content="#1C2D42">
+  <meta name="theme-color" content="#0B0D12">
   <meta name="description" content="${escapeHtml(description)}">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="canonical" href="${escapeHtml(canonical)}">

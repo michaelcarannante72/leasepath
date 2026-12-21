@@ -133,7 +133,7 @@ test('Ruby sits in the center of the dock and the middle of the header nav, from
 test('the Ruby theme is scoped to the assistant sheet and dock button, and respects reduced motion', () => {
   const sheet = readFileSync(new URL('../src/components/AssistantSheet.jsx', import.meta.url), 'utf8')
   assert.match(sheet, /className="sheet ruby-theme"/)
-  assert.match(css, /\.ruby-theme, \.ruby-dock \{\n {2}--ruby: #9b1b30;[^}]*--ruby-gold: #d4af37;/)
+  assert.match(css, /\.ruby-theme, \.ruby-dock \{\n {2}--ruby: #E11D48;[^}]*--ruby-gold: #FDA4AF;/)
   // Ruby variables are never declared on :root, and every use of them sits under a Ruby selector.
   const root = css.slice(css.indexOf(':root'), css.indexOf('}', css.indexOf(':root')))
   assert.doesNotMatch(root, /--ruby/)
@@ -149,7 +149,7 @@ test('Ruby theme text colors pass WCAG AA (4.5:1)', () => {
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
   }
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05) }
-  for (const [fg, bg] of [['ffffff', '9b1b30'], ['9b1b30', 'f4f7fb'], ['7a1526', 'ffffff'], ['9b1b30', 'fffffd'], ['ffffff', 'a85866']]) {
+  for (const [fg, bg] of [['ffffff', 'E11D48'], ['FDA4AF', '0B0D12'], ['BE123C', 'FFFFFF'], ['FDA4AF', '12151E'], ['ffffff', 'BE123C']]) {
     assert.ok(ratio(fg, bg) >= 4.5, `#${fg} on #${bg} is ${ratio(fg, bg).toFixed(2)}`)
   }
   // Gold is only a border or shimmer, never text on a light background.

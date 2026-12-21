@@ -202,7 +202,13 @@ export async function handleRubyApi({
     if (prefsContainProgram(body)) {
       return json(400, { error: 'prefs', message: 'LeasePath stores only a dollar limit, bedroom size, and NYC neighborhoods.' }, auth.cookies)
     }
-    const clean = sanitizePrefs(body)
+    const current = await store.read(id)
+    const clean = sanitizePrefs({
+      dollarLimit: body?.dollarLimit ?? body?.monthlyBudget ?? current.dollarLimit,
+      bedrooms: body?.bedrooms ?? current.bedrooms,
+      boroughs: Array.isArray(body?.boroughs) ? body.boroughs : current.boroughs,
+      neighborhoods: body?.neighborhoods != null ? body.neighborhoods : current.neighborhoods,
+    })
     if (!clean.dollarLimit || !clean.bedrooms) {
       return json(400, { error: 'prefs', message: 'Enter a dollar limit and bedroom size.' }, auth.cookies)
     }
@@ -321,6 +327,7 @@ export async function handleRubyApi({
       apiKey: env.XAI_API_KEY || '',
       fetchImpl,
       live: body.live !== false,
+      model: env.XAI_SEARCH_MODEL || '',
     })
     const status = result.ok ? 200 : (result.error === 'rate_limited' ? 429 : result.error === 'missing_key' || result.error === 'search_unavailable' ? 503 : 400)
     return json(status, result, auth.cookies)

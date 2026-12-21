@@ -1255,4 +1255,13 @@ export const UI_ES = {
   "City help links": "Enlaces de ayuda de la ciudad",
   "Food, legal aid, and official city pages.": "Comida, ayuda legal y páginas oficiales de la ciudad.",
   "Rent Budget Calculator, Scam Checker, viewing checklist, and housing assistance guides. Always free, no signup needed.": "Calculadora de presupuesto, revisor de estafas, lista de visita y guías de ayuda de vivienda. Siempre gratis, sin registro.",
+  "Meet Ruby, your AI apartment hunter": "Conoce a Ruby, tu cazadora de apartamentos con IA",
+  "Tell Ruby your rent budget and neighborhoods on a live video call. She searches NYC apartments and drafts landlord messages for you to approve before anything sends.": "Dile a Ruby tu presupuesto y vecindarios en una videollamada en vivo. Busca apartamentos en NYC y redacta mensajes al landlord para que tú los apruebes antes de que se envíe nada.",
+  "Live video with Ruby": "Video en vivo con Ruby",
+  "Ruby will appear here on the live video call.": "Ruby aparecerá aquí en la videollamada en vivo.",
+  "Start live video with Ruby": "Empieza el video en vivo con Ruby",
+  "Start 72-hour free trial": "Empieza la prueba gratis de 72 horas",
+  "Ruby is an AI video agent, not a human broker.": "Ruby es una agente de video con IA, no una broker humana.",
+  "What Ruby said": "Lo que dijo Ruby",
+  "Messages waiting for your OK — nothing sends until you tap Approve": "Mensajes esperando tu OK — nada se envía hasta que tocas Aprobar",
 }

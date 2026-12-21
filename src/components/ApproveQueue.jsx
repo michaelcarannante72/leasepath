@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { tx } from '../i18nAuto.js'
 import { rubyFetch } from '../rubyProduct.js'
 
-export function ApproveQueue({ compact = false }) {
+export function ApproveQueue({ compact = false, hideWhenEmpty = false, heading = '' }) {
   const [inquiries, setInquiries] = useState([])
   const [error, setError] = useState('')
   const [busyId, setBusyId] = useState('')
@@ -65,9 +65,11 @@ export function ApproveQueue({ compact = false }) {
   const queued = inquiries.filter((row) => row.status === 'queued')
   const rest = inquiries.filter((row) => row.status !== 'queued')
 
+  if (hideWhenEmpty && queued.length === 0 && rest.length === 0 && !error) return null
+
   return (
     <section className={compact ? 'lp-approve is-compact' : 'lp-approve'} aria-labelledby="approve-title">
-      <h2 id="approve-title">{tx('Approve queue')}</h2>
+      <h2 id="approve-title">{heading || tx('Approve queue')}</h2>
       <p>{tx('Ruby drafts inquiries here. Nothing goes to a landlord or broker until you tap Approve. A second tap cannot send the same draft twice.')}</p>
       {error ? <p className="form-error" role="alert">{error}</p> : null}
       {queued.length === 0 ? <p className="lp-fine">{tx('No drafts waiting.')}</p> : null}

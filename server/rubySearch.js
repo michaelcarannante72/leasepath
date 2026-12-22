@@ -7,6 +7,11 @@ export const FAST_SEARCH_MODEL = 'grok-4-1-fast-non-reasoning'
 export const SEARCH_TIMEOUT_MS = 20_000
 const MAX_RESULTS = 6
 const XAI_RESPONSES_URL = 'https://api.x.ai/v1/responses'
+export const LISTING_LIVENESS_TIMEOUT_MS = 2_000
+const LISTING_PAGE_BYTES = 80_000
+
+const UNAVAILABLE_LISTING_RE = /\b(?:off[-\s]?market|already rented|rented|leased|no longer available|listing removed|listing not found|unavailable)\b/i
+const GONE_PAGE_RE = /no longer available|off[-\s]?market|already rented|listing removed|listing not found/i
 
 export function searchModelName(override = '') {
   const named = String(override || '').trim()
@@ -169,11 +174,95 @@ export function filterLiveListings(rows, { dollarLimit, bedrooms } = {}) {
     if (seen.has(listing.url)) continue
     if (listing.rent && limit && listing.rent > limit) continue
     if (listing.bedrooms && bedrooms && !bedroomsMatch(listing.bedrooms, bedrooms)) continue
+    if (listingTextLooksUnavailable(listingHaystack(listing, row))) continue
     seen.add(listing.url)
     results.push(listing)
     if (results.length >= MAX_RESULTS) break
   }
   return results
+}
+
+export function listingHaystack(listing = {}, row = {}) {
+  return [
+    listing.title,
+    listing.summary,
+    listing.address,
+    listing.neighborhood,
+    row.title,
+    row.summary,
+    row.description,
+    row.snippet,
+  ].filter(Boolean).join(' ')
+}
+
+export function listingTextLooksUnavailable(text) {
+  return UNAVAILABLE_LISTING_RE.test(String(text || ''))
+}
+
+export function listingPageLooksGone(html) {
+  const raw = String(html || '')
+  const title = (raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || ''
+  return GONE_PAGE_RE.test(`${title} ${raw.slice(0, LISTING_PAGE_BYTES)}`)
+}
+
+function hostnameLooksPrivate(hostname) {
+  const host = String(hostname || '').toLowerCase().replace(/^\[|\]$/g, '')
+  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) return true
+  if (host === '::1' || host === '0.0.0.0') return true
+  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/)
+  if (!ipv4) return false
+  const [a, b] = ipv4.slice(1).map(Number)
+  return a === 10 || a === 127 || a === 0 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || (a === 169 && b === 254)
+}
+
+export function listingUrlIsCheckable(urlString) {
+  if (!isListingUrl(urlString)) return false
+  try {
+    return !hostnameLooksPrivate(new URL(urlString).hostname)
+  } catch {
+    return false
+  }
+}
+
+async function readListingPageText(response) {
+  try {
+    if (typeof response?.text === 'function') return String(await response.text() || '').slice(0, LISTING_PAGE_BYTES)
+    if (typeof response?.json === 'function') return JSON.stringify(await response.json()).slice(0, LISTING_PAGE_BYTES)
+  } catch {
+    return ''
+  }
+  return ''
+}
+
+export async function checkListingLiveness(url, fetchImpl = fetch, timeoutMs = LISTING_LIVENESS_TIMEOUT_MS) {
+  if (!listingUrlIsCheckable(url)) return { keep: true, reason: 'skip' }
+  try {
+    const response = await fetchImpl(url, {
+      method: 'GET',
+      redirect: 'follow',
+      headers: { Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8' },
+      signal: AbortSignal.timeout(timeoutMs),
+    })
+    const status = Number(response?.status) || 0
+    if (status === 404 || status === 410) return { keep: false, reason: 'gone', status }
+    if (status === 403 || status === 429 || status >= 500 || status < 200) return { keep: true, reason: 'pass-through', status }
+    if (status >= 400) return { keep: true, reason: 'pass-through', status }
+    const html = await readListingPageText(response)
+    if (listingPageLooksGone(html)) return { keep: false, reason: 'unavailable-page', status }
+    return { keep: true, reason: 'ok', status }
+  } catch {
+    return { keep: true, reason: 'timeout-or-network' }
+  }
+}
+
+export async function filterActiveListings(listings, fetchImpl = fetch) {
+  const rows = Array.isArray(listings) ? listings : []
+  const checks = await Promise.all(rows.map(async (listing) => {
+    if (!listing?.url) return listing
+    const live = await checkListingLiveness(listing.url, fetchImpl)
+    return live.keep ? listing : null
+  }))
+  return checks.filter(Boolean)
 }
 
 function placeLine({ boroughs, neighborhoods }) {
@@ -219,7 +308,9 @@ export function buildApartmentSearchRequest({ dollarLimit, bedrooms, boroughs = 
         role: 'system',
         content: [
           'You are Ruby, an AI apartment hunter for LeasePath. You are not a person or a broker.',
-          'Use one quick web search. Return 4 to 6 real, current New York City rental listings a renter can open now.',
+          'Use one quick web search. Return 4 to 6 real New York City rental listings a renter can open now.',
+          'Strongly prioritize currently active, recently posted listings. Prefer units posted in the last few days that are still taking inquiries.',
+          'Exclude off-market, rented, leased, unavailable, expired, or removed listings. Skip any result whose title or snippet says the apartment is gone.',
           'Each listing needs a direct http or https URL. Skip search-results pages. Never invent a listing, rent, address, or URL.',
           'Never mention housing voucher programs. Search only by monthly rent, bedrooms, and NYC neighborhoods or boroughs.',
           'Do not promise a unit, a rent, or a lease. Keep summaries to one short sentence.',
@@ -228,7 +319,7 @@ export function buildApartmentSearchRequest({ dollarLimit, bedrooms, boroughs = 
       },
       {
         role: 'user',
-        content: `Find 4 to 6 current NYC apartments for rent at or under $${limit} a month. Bedrooms: ${beds}. Area: ${place}. Return title, address or neighborhood, monthly rent, bedrooms, source site, direct listing URL, a one-sentence summary, and any public contact.`,
+        content: `Find 4 to 6 currently active, recently posted NYC apartments for rent at or under $${limit} a month. Bedrooms: ${beds}. Area: ${place}. Exclude off-market, rented, leased, unavailable, or removed listings. Return title, address or neighborhood, monthly rent, bedrooms, source site, direct listing URL, a one-sentence summary, and any public contact.`,
       },
     ],
   }
@@ -272,7 +363,8 @@ async function searchLiveApartments({ apiKey, dollarLimit, bedrooms, boroughs, n
   if (!response.ok) return publicSearchError(response.status)
 
   const parsed = parseSearchPayload(replyText(data))
-  const results = filterLiveListings(parsed.listings, { dollarLimit, bedrooms })
+  const candidates = filterLiveListings(parsed.listings, { dollarLimit, bedrooms })
+  const results = await filterActiveListings(candidates, fetchImpl)
   return {
     ok: true,
     live: true,

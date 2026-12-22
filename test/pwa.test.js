@@ -77,7 +77,7 @@ test('the service worker precaches only files that exist, skips /api, and has no
 test('every internal link and route in the app resolves', () => {
   const slugs = new Set(SITE_PAGES.map((page) => page.slug))
   const posts = new Set(POSTS.map((post) => post.slug))
-  const routes = new Set(['/', '/steps', '/resources', '/plan', '/blog', '/guides', '/partners', '/after-you-find', '/after-you-find#chap', '/caseworker-pack', '/inspection-prep', '/scam-alerts', '/moving-help', '/know-your-rights', '/landlord-welcome', '/sponsor', '/listing-check', '/docs-tracker', '/list-unit', '/listings-admin', '/voucher-ready', '/quiz', '/start', '/rent-share', '/rent-calculator', '/roadmap', '/shelter-roadmap', '/after-movein', '/tenant-rights', '/utility-help', '/heap', '/viewing-checklist', '/viewing', '/waitlist', '/waitlist-tracker', '/youth', '/youth-lgbtq', '/install', '/share', '/install-and-share', '/match-alerts', '/income-check', '/income-prescreen', '/borough-guides', '/search', '/leasebot', '/handbook', '/tools', '/pricing', '/ruby', '/approve'])
+  const routes = new Set(['/', '/steps', '/resources', '/plan', '/blog', '/guides', '/partners', '/after-you-find', '/after-you-find#chap', '/caseworker-pack', '/inspection-prep', '/scam-alerts', '/moving-help', '/know-your-rights', '/landlord-welcome', '/sponsor', '/listing-check', '/docs-tracker', '/list-unit', '/listings-admin', '/voucher-ready', '/quiz', '/start', '/rent-share', '/rent-calculator', '/roadmap', '/shelter-roadmap', '/after-movein', '/tenant-rights', '/utility-help', '/heap', '/viewing-checklist', '/viewing', '/waitlist', '/waitlist-tracker', '/youth', '/youth-lgbtq', '/install', '/share', '/install-and-share', '/match-alerts', '/income-check', '/income-prescreen', '/borough-guides', '/search', '/leasebot', '/handbook', '/tools', '/pricing', '/ruby', '/ruby-hub', '/approve'])
   const files = walk('src').filter((path) => /\.(jsx?|css)$/.test(path))
   for (const file of files) {
     const text = read(file)
@@ -130,7 +130,7 @@ test('wrangler.jsonc keeps durable object bindings, classes, and migrations in s
   }
   assert.equal(new Set(config.migrations.map((migration) => migration.tag)).size, config.migrations.length)
   for (const binding of config.durable_objects.bindings) assert.match(worker, new RegExp(`env\\.${binding.name}\\b`))
-  assert.ok(config.assets.run_worker_first.includes('/api/*'))
+  assert.equal(config.assets.run_worker_first, true)
   assert.ok(existsSync(join(root, config.main)))
 })
 

@@ -30,6 +30,11 @@ function serverEnv(config) {
     RUBY_SEND_MODE: pick('RUBY_SEND_MODE') || 'test',
     RUBY_FROM_EMAIL: pick('RUBY_FROM_EMAIL') || 'ruby@leasepath.app',
     RESEND_API_KEY: pick('RESEND_API_KEY'),
+    TWILIO_CALL_MODE: pick('TWILIO_CALL_MODE') || 'test',
+    TWILIO_ACCOUNT_SID: pick('TWILIO_ACCOUNT_SID'),
+    TWILIO_API_KEY_SID: pick('TWILIO_API_KEY_SID'),
+    TWILIO_AUTH_TOKEN: pick('TWILIO_AUTH_TOKEN'),
+    TWILIO_PHONE_NUMBER: pick('TWILIO_PHONE_NUMBER'),
   }
 }
 
@@ -111,7 +116,7 @@ export function guidePlugin() {
         const proto = req.headers['x-forwarded-proto'] || 'http'
         const raw = req.method === 'POST' || req.method === 'PUT' ? await readRaw(req) : ''
         let body = {}
-        if (raw && path !== '/api/billing/webhook') {
+        if (raw && path !== '/api/billing/webhook' && !path.startsWith('/api/ruby/twilio/')) {
           try {
             body = JSON.parse(raw)
           } catch {
@@ -137,7 +142,15 @@ export function guidePlugin() {
             env,
             store: rubyStore,
             signatureHeader: req.headers['stripe-signature'] || '',
+            searchParams: new URL(req.url || '/', `${proto}://${host}`).searchParams,
           })
+          if (result.raw) {
+            res.statusCode = result.status
+            res.setHeader('Content-Type', result.raw.headers.get('content-type') || 'text/xml; charset=utf-8')
+            res.setHeader('Cache-Control', 'no-store')
+            res.end(req.method === 'HEAD' ? undefined : await result.raw.text())
+            return
+          }
           send(res, result)
           return
         }

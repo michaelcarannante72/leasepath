@@ -34,11 +34,19 @@ function memoryNamespace() {
 
 // SITE_PAUSED opens the storefront: everything below tests the site as it behaves when
 // the pause switch is off. The paused behavior has its own suite in test/pause.test.js.
+const SHELL = `<!doctype html><html><head><title>Ruby — AI Apartment Hunter ($19/mo)</title><meta name="description" content="home" /><link rel="canonical" href="https://leasepath.app/" /><meta property="og:title" content="Ruby" /><meta property="og:description" content="home" /><meta property="og:url" content="https://leasepath.app/" /><meta property="og:image" content="https://leasepath.app/og-ruby-obsidian-1200x630.png" /><meta name="twitter:card" content="summary_large_image" /><meta name="twitter:image" content="https://leasepath.app/og-ruby-obsidian-1200x630.png" /></head><body><div id="root"></div></body></html>`
 const env = {
   USAGE_METER: memoryNamespace(),
   LEASEPATH_AUTH_SECRET: 'test-secret',
   GOOGLE_CLIENT_ID: 'client-id',
   SITE_PAUSED: '0',
+  ASSETS: {
+    fetch: async (request) => {
+      const path = new URL(request.url).pathname
+      if (path === '/' || path === '/index.html') return new Response(SHELL, { headers: { 'content-type': 'text/html; charset=utf-8' } })
+      return new Response('missing', { status: 404 })
+    },
+  },
 }
 const post = (body, headers = {}) =>
   worker.fetch(new Request(`${base}/api/guide`, { method: 'POST', body, headers: { origin: base, ...headers } }), env)
@@ -94,42 +102,41 @@ test('an unexpected error becomes a JSON 500 instead of a Worker crash', async (
   assert.equal((await response.json()).error, 'server')
 })
 
-test('/after-you-find and /after-you-find/ 301 to the hash route; other paths still 404', async () => {
+test('/after-you-find and /after-you-find/ serve the app shell with unique SEO tags; other paths still 404', async () => {
   for (const path of ['/after-you-find', '/after-you-find/']) {
     const response = await worker.fetch(new Request(`${base}${path}`), env)
-    assert.equal(response.status, 301, path)
-    assert.equal(response.headers.get('location'), `${base}/#/after-you-find`)
+    assert.equal(response.status, 200, path)
+    assert.match(response.headers.get('content-type'), /text\/html/)
     assert.equal(response.headers.get('x-frame-options'), 'DENY')
+    const html = await response.text()
+    assert.match(html, /<title>After you find an apartment · LeasePath<\/title>/)
+    assert.match(html, /rel="canonical" href="https:\/\/leasepath.app\/after-you-find"/)
   }
   assert.equal((await worker.fetch(new Request(`${base}/after-you-findx`), env)).status, 404)
   const config = (await import('node:fs')).readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
-  assert.match(config, /"run_worker_first": \[[^\]]*"\/after-you-find", "\/after-you-find\/"/)
+  assert.match(config, /"run_worker_first": true/)
   assert.match(config, /"not_found_handling": "404-page"/)
 })
 
-test('/steps, /resources, /plan, /blog, /sponsor, /listing-check, /docs-tracker, /guides, /partners, /rent-share, /rent-calculator, /roadmap, /shelter-roadmap, /after-movein, /tenant-rights, /utility-help, /heap, /viewing-checklist, /viewing, /waitlist, /waitlist-tracker, /youth, /youth-lgbtq, /install, /share, /install-and-share (with or without slash) 301 to their hash routes', async () => {
-  const config = (await import('node:fs')).readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
-  for (const page of ['steps', 'resources', 'plan', 'blog', 'sponsor', 'listing-check', 'docs-tracker', 'guides', 'partners', 'rent-share', 'rent-calculator', 'roadmap', 'shelter-roadmap', 'after-movein', 'tenant-rights', 'utility-help', 'heap', 'viewing-checklist', 'viewing', 'waitlist', 'waitlist-tracker', 'youth', 'youth-lgbtq', 'install', 'share', 'install-and-share', 'leasebot']) {
+test('/steps, /resources, /plan, /blog, /sponsor, /listing-check, /docs-tracker, /guides, /partners, /rent-share, /rent-calculator, /roadmap, /shelter-roadmap, /after-movein, /tenant-rights, /utility-help, /heap, /viewing-checklist, /viewing, /waitlist, /waitlist-tracker, /youth, /youth-lgbtq, /install, /share, /install-and-share (with or without slash) serve unique titles', async () => {
+  for (const page of ['steps', 'resources', 'plan', 'blog', 'sponsor', 'listing-check', 'docs-tracker', 'guides', 'partners', 'rent-share', 'rent-calculator', 'roadmap', 'shelter-roadmap', 'after-movein', 'tenant-rights', 'utility-help', 'heap', 'viewing-checklist', 'viewing', 'waitlist', 'waitlist-tracker', 'youth', 'youth-lgbtq', 'install', 'share', 'install-and-share', 'leasebot', 'ruby', 'ruby-hub']) {
     for (const path of [`/${page}`, `/${page}/`]) {
       const response = await worker.fetch(new Request(`${base}${path}`), env)
-      assert.equal(response.status, 301)
-      assert.equal(response.headers.get('location'), `${base}/#/${page}`)
+      assert.equal(response.status, 200, path)
+      const html = await response.text()
+      assert.match(html, /<title>/)
+      assert.match(html, new RegExp(`rel="canonical" href="https://leasepath.app/${page}"`))
     }
-    assert.match(config, new RegExp(`"run_worker_first": \\[[^\\]]*"/${page}", "/${page}/"`))
   }
   assert.equal((await worker.fetch(new Request(`${base}/resourcesx`), env)).status, 404)
 })
 
-test('/list-unit, /listings-admin, /voucher-ready 301 to their hash routes', async () => {
-  const config = (await import('node:fs')).readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
+test('/list-unit, /listings-admin, /voucher-ready serve the app shell', async () => {
   for (const page of ['list-unit', 'listings-admin', 'voucher-ready']) {
     for (const path of [`/${page}`, `/${page}/`]) {
       const response = await worker.fetch(new Request(`${base}${path}`), env)
-      assert.equal(response.status, 301)
-      assert.equal(response.headers.get('location'), `${base}/#/${page}`)
+      assert.equal(response.status, 200)
+      assert.match(await response.text(), /<title>/)
     }
   }
-  assert.match(config, /\/list-unit/)
-  assert.match(config, /\/listings-admin/)
-  assert.match(config, /\/voucher-ready/)
 })

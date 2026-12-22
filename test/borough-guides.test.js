@@ -114,7 +114,7 @@ test('worker and wrangler share /guides like other app pages', () => {
   const worker = read('worker/index.js')
   assert.match(worker, /'guides'/)
   const config = read('wrangler.jsonc')
-  assert.match(config, /"\/guides", "\/guides\/"/)
+  assert.match(config, /"run_worker_first": true/)
 })
 
 test('copy stays plain NYC and does not invent eligibility dollars', () => {

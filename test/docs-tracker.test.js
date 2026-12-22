@@ -96,6 +96,6 @@ describe('docs deadline tracker', () => {
     assert.match(steps, /#\/docs-tracker/)
     assert.match(resources, /#\/docs-tracker/)
     assert.match(worker, /docs-tracker/)
-    assert.match(wrangler, /\/docs-tracker/)
+    assert.match(wrangler, /"run_worker_first": true/)
   })
 })

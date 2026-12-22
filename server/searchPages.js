@@ -68,6 +68,12 @@ function shell({ title, description, canonical, body }) {
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:url" content="${escapeHtml(canonical)}">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://leasepath.app/og-ruby-obsidian-1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(title)}">
+  <meta name="twitter:description" content="${escapeHtml(description)}">
+  <meta name="twitter:image" content="https://leasepath.app/og-ruby-obsidian-1200x630.png">
+  <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebPage', name: title, url: canonical, description })}</script>
   <style>${PAGE_STYLE}</style>
 </head>
 <body>
@@ -196,15 +202,6 @@ export function searchHtmlForPath(pathname) {
   return searchPageHtml(parsed.page)
 }
 
-export function sitemapXml(origin = 'https://leasepath.app') {
-  // The home page and the policy pages are real crawlable URLs too.
-  const urls = [`${origin}/`, `${origin}/privacy`, `${origin}/terms`, `${origin}/search`, ...SEARCH_PAGES.map((page) => `${origin}${page.path}`)]
-  const body = urls.map((loc) => `  <url><loc>${escapeHtml(loc)}</loc></url>`).join('\n')
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${body}
-</urlset>
-`
-}
+export { sitemapXml } from '../src/seo.js'
 
 export { SEARCH_PAGES, parseSearchPath }

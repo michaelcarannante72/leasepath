@@ -73,7 +73,7 @@ test('the terms page names a DMCA agent with placeholders and every takedown ele
   // The public page renders it without script.
   const html = policyHtml('terms')
   assert.match(html, /DMCA designated agent/)
-  assert.equal(html.includes('<script'), false)
+  assert.equal(/<script(?! type="application\/ld\+json")/.test(html), false)
 })
 
 test('the footer links to the DMCA section, and the legal pages describe the age gate and no replay', () => {

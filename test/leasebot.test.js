@@ -28,10 +28,10 @@ test('LEASEBOT_ONLY is off so / is the renter home, and the flag can still hide 
   assert.match(read('src/components/Footer.jsx'), /LEGAL_SLUGS/)
 })
 
-test('Leasebot is a hash route with a clean /leasebot 301', () => {
+test('Leasebot is a hash route with a clean /leasebot path', () => {
   assert.match(read('worker/index.js'), /'leasebot'/)
   assert.match(read('public/sitemap.xml'), /<loc>https:\/\/leasepath\.app\/leasebot<\/loc>/)
-  assert.match(read('wrangler.jsonc'), /"\/leasebot"/)
+  assert.match(read('wrangler.jsonc'), /"run_worker_first": true/)
   assert.match(read('src/components/SearchPage.jsx'), /from '\.\/LeasebotBanner\.jsx'/)
   assert.match(banner(), /export const LEASEBOT_HASH = '#\/leasebot'/)
 })
@@ -47,7 +47,7 @@ test('the Leasebot sitemap helper still lists only the launch pages', () => {
   const worker = read('worker/index.js')
   assert.match(worker, /from '\.\.\/src\/features\.js'/)
   assert.match(worker, /leasebotSitemapXml/)
-  assert.match(worker, /url\.pathname === '\/sitemap\.xml' && LEASEBOT_ONLY/)
+  assert.match(worker, /LEASEBOT_ONLY \? leasebotSitemapXml\(\) : sitemapXml\(\)/)
 })
 
 test('launch copy uses Michael\'s headline, the subhead, privacy, and agency line', () => {

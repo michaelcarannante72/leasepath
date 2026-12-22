@@ -34,6 +34,7 @@ import { SECTION8_AGENCIES } from './data/section8.js'
 import { cityfhepsAllowance, normalizeHousehold } from './rentCheck.js'
 import { incomePeriod, storedIncome } from './incomePrescreen.js'
 import { LEASEBOT_ONLY } from './features.js'
+import { applyClientSeo } from './seo.js'
 
 // Route pages load on demand (code-split). The service worker caches each chunk the first time it is fetched
 // and precaches them all after install, so these routes still open offline.
@@ -143,8 +144,16 @@ function loadChecks() {
   }
 }
 
+function currentRoutePath() {
+  const hash = window.location.hash.replace(/^#/, '')
+  if (hash) return hash
+  const path = (window.location.pathname || '/').replace(/\/+$/, '') || '/'
+  if (path === '/edit-listing') return `/edit-listing${window.location.search || ''}`
+  return path
+}
+
 function parseHash() {
-  const hash = window.location.hash.replace(/^#/, '') || '/'
+  const hash = currentRoutePath() || '/'
   // Taken down (the pages made promises about who gets help): old links land on the home page.
   if (hash === '/quiz' || hash === '/start' || hash === '/housing-connect') {
     window.history.replaceState(null, '', '#/')
@@ -184,6 +193,7 @@ function parseHash() {
   if (hash === '/tools') return { name: 'tools' }
   if (hash === '/pricing') return { name: 'pricing' }
   if (hash === '/ruby') return { name: 'ruby' }
+  if (hash === '/ruby-hub') return { name: 'ruby-hub' }
   if (hash === '/approve') return { name: 'approve' }
   if (hash === '/rent-share' || hash === '/rent-calculator') return { name: 'rent' }
   if (hash === '/roadmap' || hash === '/shelter-roadmap') return { name: 'roadmap' }
@@ -351,26 +361,16 @@ export default function App() {
       scrollStage()
     }
     window.addEventListener('hashchange', sync)
-    return () => window.removeEventListener('hashchange', sync)
+    window.addEventListener('popstate', sync)
+    return () => {
+      window.removeEventListener('hashchange', sync)
+      window.removeEventListener('popstate', sync)
+    }
   }, [])
 
   useEffect(() => {
-    const rubyRoute = route.name === 'home' || route.name === 'ruby' || route.name === 'pricing' || route.name === 'approve'
-    const title = rubyRoute
-      ? 'Ruby — AI Apartment Hunter ($19/mo)'
-      : 'LeasePath'
-    const description = rubyRoute
-      ? 'Ruby is an AI apartment hunter for NYC renters. $19/month for 30 live minutes. She searches by budget and bedroom count. You tap Approve before any landlord inquiry goes out.'
-      : 'LeasePath helps NYC renters search for an apartment.'
-    document.title = title
-    const setMeta = (selector, value) => {
-      const node = document.querySelector(selector)
-      if (node) node.setAttribute('content', value)
-    }
-    setMeta('meta[name="description"]', description)
-    setMeta('meta[property="og:title"]', title)
-    setMeta('meta[property="og:description"]', description)
-  }, [route.name])
+    applyClientSeo(currentRoutePath().split('?')[0] || '/')
+  }, [route.name, route.id])
 
   useEffect(() => {
     let cancel = false
@@ -809,7 +809,7 @@ export default function App() {
   // on top of the form and swallow the first click, so those routes never show it.
   const landlordRoute = route.name === 'list-unit' || route.name === 'listings-admin' || route.name === 'edit-listing'
   const rubyIntroShown = rubyIntroOpen && consentDone && !landlordRoute && !LEASEBOT_ONLY
-  const dockActive = route.name === 'ruby' || route.name === 'approve'
+  const dockActive = route.name === 'ruby' || route.name === 'ruby-hub' || route.name === 'approve'
     ? 'assistant'
     : route.name === 'home'
       ? 'home'
@@ -844,7 +844,7 @@ export default function App() {
         onNav={navSelect}
         canInstall={canInstall}
         onInstall={() => promptInstall()}
-        planCurrent={route.name === 'ruby'}
+        planCurrent={route.name === 'ruby' || route.name === 'ruby-hub'}
         session={session}
         signingIn={signingIn}
         signInError={signInError}
@@ -860,7 +860,7 @@ export default function App() {
         {route.name === 'handbook' && <GuidesHubPage />}
         {route.name === 'tools' && <ToolsHubPage />}
         {route.name === 'pricing' && <PricingPage signedIn={session.signedIn} />}
-        {route.name === 'ruby' && <RubyWorkspace />}
+        {(route.name === 'ruby' || route.name === 'ruby-hub') && <RubyWorkspace hub={route.name === 'ruby-hub'} />}
         {route.name === 'approve' && (
           <article className="page">
             <ApproveQueue />

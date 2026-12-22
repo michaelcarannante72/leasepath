@@ -35,6 +35,15 @@ export function policyHtml(slug) {
   <meta name="description" content="${escapeHtml(page.title)} for LeasePath, a practice guide for people with a New York City housing voucher.">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="canonical" href="https://leasepath.app/${slug}">
+  <meta property="og:title" content="${escapeHtml(page.title)} · LeasePath">
+  <meta property="og:description" content="${escapeHtml(page.title)} for LeasePath, a practice guide for people with a New York City housing voucher.">
+  <meta property="og:url" content="https://leasepath.app/${slug}">
+  <meta property="og:image" content="https://leasepath.app/og-ruby-obsidian-1200x630.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${escapeHtml(page.title)} · LeasePath">
+  <meta name="twitter:description" content="${escapeHtml(page.title)} for LeasePath.">
+  <meta name="twitter:image" content="https://leasepath.app/og-ruby-obsidian-1200x630.png">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"${escapeHtml(page.title)}","url":"https://leasepath.app/${slug}"}</script>
   <style>
     @font-face { font-family: 'Manrope'; font-style: normal; font-weight: 400 800; font-display: swap; src: url('/fonts/manrope-latin.woff2') format('woff2'); }
     @font-face { font-family: 'Space Grotesk'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/space-grotesk-latin.woff2') format('woff2'); }

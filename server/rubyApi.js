@@ -16,6 +16,22 @@ import { prefsContainProgram, remainingSeconds, sanitizePrefs, withFreshPeriod }
 import { searchApartments } from './rubySearch.js'
 import { deliverInquiry, draftInquiry, publicInquiry } from './rubyInquiry.js'
 import { applyBillingEvent, createCheckoutSession, createPortalSession, verifyStripeWebhook } from './billing.js'
+import {
+  callBodyHasProgram,
+  draftCallQuestion,
+  gatherAckTwiml,
+  landlordCallTwiml,
+  mapTwilioStatus,
+  parseFormBody,
+  placeTwilioCall,
+  publicCall,
+  publicSession,
+  sanitizePhone,
+  signCallToken,
+  simulatedSummary,
+  twilioCallMode,
+  verifyCallToken,
+} from './rubyCalls.js'
 
 function json(status, body, cookies = []) {
   return { status, json: body, cookies }
@@ -123,8 +139,24 @@ export async function handleRubyApi({
   signatureHeader = '',
   fetchImpl = fetch,
   rateLimit = null,
+  searchParams = null,
 }) {
   if (!store) return json(503, { error: 'ruby_store', message: 'Ruby is not ready on this server yet.' })
+
+  const query = searchParams instanceof URLSearchParams ? searchParams : new URLSearchParams(searchParams || '')
+
+  if (pathname.startsWith('/api/ruby/twilio/')) {
+    return handleTwilioWebhook({
+      method,
+      pathname,
+      rawBody,
+      query,
+      store,
+      secret,
+      now,
+      requestOrigin,
+    })
+  }
 
   if (pathname === '/api/billing/webhook') {
     if (method !== 'POST') return json(405, { error: 'method' })
@@ -417,7 +449,215 @@ export async function handleRubyApi({
     return json(200, { ok: true, inquiry: publicInquiry((next.inquiries || []).find((item) => item.id === decline[1])) }, auth.cookies)
   }
 
+  if (pathname === '/api/ruby/sessions' && method === 'GET') {
+    if (!id) return json(401, { error: 'sign_in_required' }, auth.cookies)
+    const state = await store.read(id)
+    return json(200, { sessions: (state.sessions || []).map(publicSession) }, auth.cookies)
+  }
+
+  if (pathname === '/api/ruby/sessions' && method === 'POST') {
+    if (!id) return json(401, { error: 'sign_in_required', message: 'Sign in to save call notes.' }, auth.cookies)
+    if (prefsContainProgram(body)) {
+      return json(400, { error: 'program', message: 'LeasePath does not store a program name.' }, auth.cookies)
+    }
+    const prefs = sanitizePrefs(body)
+    const listings = Array.isArray(body?.listings) ? body.listings.slice(0, 12).map((listing) => ({
+      id: String(listing?.id || '').slice(0, 80),
+      title: String(listing?.title || 'Apartment').replace(/\b(hasa|cityfheps|city\s*fheps|section\s*8|fheps|housing\s+voucher|voucher)\b/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Apartment',
+      url: String(listing?.url || '').slice(0, 300),
+      rent: listing?.rent ?? null,
+      bedrooms: String(listing?.bedrooms || '').slice(0, 12),
+      neighborhood: String(listing?.neighborhood || '').slice(0, 80),
+      borough: String(listing?.borough || '').slice(0, 40),
+      contact: String(listing?.contact || '').slice(0, 120),
+    })) : []
+    const session = {
+      id: crypto.randomUUID(),
+      startedAt: String(body?.startedAt || now.toISOString()).slice(0, 40),
+      endedAt: now.toISOString(),
+      dollarLimit: prefs.dollarLimit,
+      bedrooms: prefs.bedrooms,
+      boroughs: prefs.boroughs,
+      neighborhoods: prefs.neighborhoods,
+      listings,
+      message: String(body?.message || '').slice(0, 240),
+    }
+    await store.saveSession(id, session)
+    return json(200, { ok: true, session: publicSession(session) }, auth.cookies)
+  }
+
+  if (pathname === '/api/ruby/calls' && method === 'GET') {
+    if (!id) return json(401, { error: 'sign_in_required' }, auth.cookies)
+    const state = await store.read(id)
+    return json(200, { calls: (state.calls || []).map(publicCall), callMode: twilioCallMode(env) }, auth.cookies)
+  }
+
+  if (pathname === '/api/ruby/calls' && method === 'POST') {
+    if (!id) return json(401, { error: 'sign_in_required', message: 'Sign in to queue a landlord call.' }, auth.cookies)
+    if (callBodyHasProgram(body)) {
+      return json(400, { error: 'program', message: 'LeasePath does not store a program name.' }, auth.cookies)
+    }
+    const phone = sanitizePhone(body?.phone)
+    if (!phone) return json(400, { error: 'phone', message: 'Enter a landlord or leasing office phone number.' }, auth.cookies)
+    let question
+    try {
+      question = draftCallQuestion({
+        question: body?.question,
+        preset: body?.preset,
+        mentionVoucher: body?.mentionVoucher === true,
+      })
+    } catch {
+      return json(400, { error: 'copy', message: 'That call question could not be saved.' }, auth.cookies)
+    }
+    const call = {
+      id: crypto.randomUUID(),
+      status: 'pending',
+      listingTitle: String(body?.listingTitle || 'Apartment').slice(0, 160),
+      listingUrl: String(body?.listingUrl || '').slice(0, 300),
+      phone,
+      question,
+      summary: '',
+      duration: 0,
+      createdAt: now.toISOString(),
+      callMode: twilioCallMode(env),
+      approveTaps: 0,
+    }
+    await store.queueCall(id, call)
+    return json(200, { ok: true, call: publicCall(call), message: 'Call queued. Nothing dials until you tap Approve.' }, auth.cookies)
+  }
+
+  const approveCall = pathname.match(/^\/api\/ruby\/calls\/([0-9a-f-]{36})\/approve$/)
+  if (approveCall && method === 'POST') {
+    if (!id) return json(401, { error: 'sign_in_required' }, auth.cookies)
+    if (body?.approve !== true) {
+      return json(400, { error: 'approve_required', message: 'Tap Approve to place this call.' }, auth.cookies)
+    }
+    const claimed = await store.claimCall(id, approveCall[1])
+    if (!claimed.ok && claimed.error === 'missing') return json(404, { error: 'missing', message: 'That call is not in your Approve queue.' }, auth.cookies)
+    if (claimed.already) {
+      return json(200, { ok: true, already: true, call: publicCall(claimed.call) }, auth.cookies)
+    }
+    const mode = twilioCallMode(env)
+    if (mode !== 'live') {
+      const summary = simulatedSummary(claimed.call)
+      const state = await store.updateCall(id, approveCall[1], {
+        status: 'simulated',
+        decidedAt: now.toISOString(),
+        summary,
+        callMode: 'test',
+        duration: 42,
+      })
+      const call = (state.calls || []).find((row) => row.id === approveCall[1])
+      return json(200, {
+        ok: true,
+        already: false,
+        call: publicCall(call),
+        simulated: true,
+        message: 'Approve recorded. Test Mode simulated the landlord call. No live call was placed.',
+      }, auth.cookies)
+    }
+    const token = await signCallToken({ secret, callId: approveCall[1], bookId: id })
+    const base = requestOrigin || 'https://leasepath.app'
+    const qs = `id=${encodeURIComponent(approveCall[1])}&book=${encodeURIComponent(id)}&sig=${encodeURIComponent(token)}`
+    const placed = await placeTwilioCall({
+      env,
+      call: claimed.call,
+      twimlUrl: `${base}/api/ruby/twilio/twiml?${qs}`,
+      statusUrl: `${base}/api/ruby/twilio/status?${qs}`,
+      fetchImpl,
+    })
+    const status = placed.ok ? 'calling' : 'failed'
+    const state = await store.updateCall(id, approveCall[1], {
+      status,
+      decidedAt: now.toISOString(),
+      twilioSid: placed.sid || '',
+      callMode: 'live',
+      summary: placed.ok ? 'Ruby is calling the landlord or leasing office.' : 'The outbound call could not be placed.',
+    })
+    const call = (state.calls || []).find((row) => row.id === approveCall[1])
+    return json(200, {
+      ok: placed.ok,
+      already: false,
+      call: publicCall(call),
+      simulated: false,
+      message: placed.ok ? 'Ruby is calling the landlord now.' : 'Approve recorded, but the outbound call could not be placed.',
+    }, auth.cookies)
+  }
+
+  const declineCall = pathname.match(/^\/api\/ruby\/calls\/([0-9a-f-]{36})\/decline$/)
+  if (declineCall && method === 'POST') {
+    if (!id) return json(401, { error: 'sign_in_required' }, auth.cookies)
+    const state = await store.read(id)
+    const row = (state.calls || []).find((item) => item.id === declineCall[1])
+    if (!row) return json(404, { error: 'missing' }, auth.cookies)
+    if (row.status !== 'pending') return json(200, { ok: true, call: publicCall(row) }, auth.cookies)
+    const next = await store.updateCall(id, declineCall[1], { status: 'declined', decidedAt: now.toISOString() })
+    return json(200, { ok: true, call: publicCall((next.calls || []).find((item) => item.id === declineCall[1])) }, auth.cookies)
+  }
+
   return json(404, { error: 'not_found' }, auth.cookies)
+}
+
+function xmlResponse(status, xml) {
+  return {
+    status,
+    raw: new Response(xml, {
+      status,
+      headers: { 'content-type': 'text/xml; charset=utf-8', 'cache-control': 'no-store' },
+    }),
+    cookies: [],
+  }
+}
+
+async function handleTwilioWebhook({ method, pathname, rawBody, query, store, secret, now, requestOrigin = '' }) {
+  if (method !== 'GET' && method !== 'POST') return json(405, { error: 'method' })
+  const callId = String(query.get('id') || '')
+  const bookId = String(query.get('book') || '')
+  const sig = String(query.get('sig') || '')
+  if (!callId || !bookId || !(await verifyCallToken({ secret, callId, bookId, sig }))) {
+    return json(403, { error: 'sig', message: 'That call webhook could not be verified.' })
+  }
+  const state = await store.read(bookId)
+  const call = (state.calls || []).find((row) => row.id === callId)
+  if (!call) return json(404, { error: 'missing' })
+  const form = parseFormBody(rawBody)
+  void now
+  const base = requestOrigin || 'https://leasepath.app'
+
+  if (pathname === '/api/ruby/twilio/twiml') {
+    const gatherUrl = `${base}/api/ruby/twilio/gather?id=${encodeURIComponent(callId)}&book=${encodeURIComponent(bookId)}&sig=${encodeURIComponent(sig)}`
+    const recordUrl = `${base}/api/ruby/twilio/record?id=${encodeURIComponent(callId)}&book=${encodeURIComponent(bookId)}&sig=${encodeURIComponent(sig)}`
+    return xmlResponse(200, landlordCallTwiml({ question: call.question, gatherUrl, recordUrl }))
+  }
+
+  if (pathname === '/api/ruby/twilio/gather' || pathname === '/api/ruby/twilio/record') {
+    const speech = String(form.SpeechResult || form.TranscriptionText || '').trim()
+    const recording = String(form.RecordingUrl || '').trim()
+    const summary = speech
+      ? `Landlord reply: ${speech}`.slice(0, 500)
+      : recording
+        ? 'The landlord left a recorded reply. Open the call log for the recording link.'
+        : call.summary
+    await store.updateCall(bookId, callId, {
+      summary,
+      recordingUrl: recording.slice(0, 300),
+      status: call.status === 'failed' ? 'failed' : 'completed',
+    })
+    return xmlResponse(200, gatherAckTwiml())
+  }
+
+  if (pathname === '/api/ruby/twilio/status') {
+    const mapped = mapTwilioStatus(form.CallStatus)
+    const duration = Math.max(0, Math.floor(Number(form.CallDuration || form.Duration) || 0))
+    const patch = {}
+    if (mapped) patch.status = mapped
+    if (duration) patch.duration = duration
+    if (form.CallSid) patch.twilioSid = String(form.CallSid).slice(0, 64)
+    if (Object.keys(patch).length) await store.updateCall(bookId, callId, patch)
+    return json(200, { ok: true })
+  }
+
+  return json(404, { error: 'not_found' })
 }
 
 export function isRubyPath(pathname) {

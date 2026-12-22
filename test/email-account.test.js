@@ -126,13 +126,13 @@ test('the public privacy and terms pages are the same notice, with no script', (
   assert.match(privacy, /Privacy Notice/)
   assert.match(privacy, /openid, email, and profile/)
   assert.match(privacy, /not used to sell information|does not sell/)
-  assert.equal(privacy.includes('<script'), false)
+  assert.equal(/<script(?! type="application\/ld\+json")/.test(privacy), false)
   assert.match(terms, /Terms of Service/)
   assert.match(terms, /email and a password/)
   assert.match(terms, /source-of-income discrimination/)
   assert.match(terms, /does not decide who gets CityFHEPS/)
   assert.match(terms, /do not require arbitration/)
-  assert.equal(terms.includes('<script'), false)
+  assert.equal(/<script(?! type="application\/ld\+json")/.test(terms), false)
 })
 
 test('the Google button does not ask for extra scopes', () => {

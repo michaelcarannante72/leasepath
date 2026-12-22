@@ -14,14 +14,16 @@ import {
 } from '../rubyLiveTools.js'
 import { rubyCallHidesChrome, rubyCallUsesFullscreen } from '../rubyCallUi.js'
 import { ApproveQueue } from './ApproveQueue.jsx'
+import { AskRubyCall } from './AskRubyCall.jsx'
 import { RubyCallNotes } from './RubyCallNotes.jsx'
+import { RubyHub } from './RubyHub.jsx'
 import { RubyIntake } from './RubyIntake.jsx'
 import { RubyVideoCall } from './RubyVideoCall.jsx'
 
 const TRIAL_CONSENT = 'I understand my 72-hour free trial automatically converts to $19/month unless I cancel before it ends'
 const TRIAL_DISCLOSURE = 'After the 72-hour (3-day) free trial ends, you will be automatically charged $19/month unless you cancel before the trial ends. You can cancel online anytime in one click.'
 
-export function RubyWorkspace() {
+export function RubyWorkspace({ hub = false }) {
   const videoRef = useRef(null)
   const audioRef = useRef(null)
   const selfViewRef = useRef(null)
@@ -199,6 +201,11 @@ export function RubyWorkspace() {
       if (data?.ok || data?.inquiry) window.dispatchEvent(new Event('leasepath:inquiries'))
       return data
     }
+    if (name === 'queue_landlord_call') {
+      const { data } = await rubyFetch('/api/ruby/calls', { method: 'POST', body: JSON.stringify(args) })
+      if (data?.ok || data?.call) window.dispatchEvent(new Event('leasepath:calls'))
+      return data
+    }
     return { error: { message: `Unknown tool ${name}` } }
   }
 
@@ -221,6 +228,16 @@ export function RubyWorkspace() {
     setListingsOpen(false)
     setSelfViewOn(true)
     setCallNotes(callNotesSnapshot(callRef.current))
+    const notes = callNotesSnapshot(callRef.current)
+    rubyFetch('/api/ruby/sessions', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...notes,
+        startedAt: seconds ? new Date(Date.now() - seconds * 1000).toISOString() : new Date().toISOString(),
+      }),
+    }).then(() => {
+      window.dispatchEvent(new Event('leasepath:sessions'))
+    }).catch(() => {})
     refresh().catch(() => {})
   }
 
@@ -497,10 +514,25 @@ export function RubyWorkspace() {
   }
 
   const afterCall = phase === 'ended' && callNotes
+  const showHub = hub && !live && !fullscreenCall
 
   return (
     <article className={`lp-ruby lp-ruby-calm${fullscreenCall ? ' is-call-fullscreen' : ''}${afterCall ? ' is-after-call' : ''}`}>
-      {afterCall ? (
+      {fullscreenCall || live ? null : (
+        <nav className="lp-ruby-tabs" aria-label={tx('Ruby workspace')}>
+          <a className={`lp-ruby-tab${hub ? '' : ' is-current'}`} href="#/ruby">{tx('Live video')}</a>
+          <a className={`lp-ruby-tab${hub ? ' is-current' : ''}`} href="#/ruby-hub">{tx('Ruby Hub')}</a>
+        </nav>
+      )}
+      {showHub ? (
+        <RubyHub
+          canTalk={canTalk}
+          draftingId={draftingId}
+          onDraft={draftListing}
+          onCallRuby={start}
+        />
+      ) : null}
+      {showHub ? null : afterCall ? (
         <RubyCallNotes
           notes={callNotes}
           searching={searching}
@@ -509,7 +541,7 @@ export function RubyWorkspace() {
           onDraft={draftListing}
         />
       ) : null}
-      {fullscreenCall || afterCall ? null : (
+      {fullscreenCall || afterCall || showHub ? null : (
         <header className="lp-ruby-head">
           <div>
             <h1>{tx('Meet Ruby, your AI apartment hunter')}</h1>
@@ -518,6 +550,7 @@ export function RubyWorkspace() {
         </header>
       )}
 
+      {showHub ? null : (
       <div className="lp-ruby-meet">
         <section className="lp-call" aria-labelledby="ruby-call-title">
           <h2 id="ruby-call-title" className="lp-visually-hidden">{tx('Live video with Ruby')}</h2>
@@ -580,7 +613,8 @@ export function RubyWorkspace() {
           )}
           {afterCall && canTalk ? (
             <div className="lp-hero-actions">
-              <button type="button" className="lp-btn lp-btn-ruby" onClick={start}>{tx('Start live video with Ruby')}</button>
+              <button type="button" className="lp-btn lp-btn-ruby" onClick={start}>{tx('Call Ruby Back')}</button>
+              <a className="lp-btn" href="#/ruby-hub">{tx('Open Ruby Hub')}</a>
             </div>
           ) : null}
           {fullscreenCall ? null : <p className="lp-fine">{tx('Ruby is an AI video agent, not a human broker.')}</p>}
@@ -620,8 +654,9 @@ export function RubyWorkspace() {
         />
         )}
       </div>
+      )}
 
-      {fullscreenCall || live || afterCall ? null : (
+      {fullscreenCall || live || afterCall || showHub ? null : (
       <section className="lp-ruby-results" aria-labelledby="ruby-results-title">
         <h2 id="ruby-results-title">{tx('NYC apartments')}</h2>
         <p className="lp-fine">{tx('Ruby is an AI apartment hunter. She looks up current public listings that fit your budget, bedrooms, and neighborhoods. Open each link and confirm the apartment yourself.')}</p>
@@ -668,6 +703,7 @@ export function RubyWorkspace() {
                   >
                     {tx('Draft landlord message')}
                   </button>
+                  <AskRubyCall listing={listing} mentionVoucher={mentionVoucher} />
                 </li>
               )
             })}
@@ -686,7 +722,7 @@ export function RubyWorkspace() {
       </section>
       )}
 
-      {phase === 'preview' ? (
+      {phase === 'preview' && !showHub ? (
         <div className="lp-preview-tools">
           <label>{tx('Paste a listing')}
             <textarea value={pastedText} onChange={(event) => setPastedText(event.target.value)} rows={3} />
@@ -700,7 +736,7 @@ export function RubyWorkspace() {
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
-      {transcript.length && !fullscreenCall && !afterCall ? (
+      {transcript.length && !fullscreenCall && !afterCall && !showHub ? (
         <section className="lp-transcript" aria-labelledby="transcript-title">
           <h2 id="transcript-title">{tx('What Ruby said')}</h2>
           <ol>
@@ -714,7 +750,7 @@ export function RubyWorkspace() {
         </section>
       ) : null}
 
-      {phase === 'ended' && callNotes ? null : (
+      {showHub || (phase === 'ended' && callNotes) ? null : (
         <ApproveQueue compact hideWhenEmpty heading={tx('Messages waiting for your OK — nothing sends until you tap Approve')} />
       )}
     </article>

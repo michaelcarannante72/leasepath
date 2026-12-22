@@ -16,6 +16,8 @@ export function emptyRubyState() {
     secondsUsed: 0,
     activeSession: null,
     inquiries: [],
+    sessions: [],
+    calls: [],
   }
 }
 
@@ -142,6 +144,34 @@ export function createMemoryRubyStore() {
       row.approveTaps = (row.approveTaps || 0) + 1
       write(id, state)
       return { ok: true, already: false, inquiry: row, state: read(id) }
+    },
+    async saveSession(id, session) {
+      const state = read(id)
+      state.sessions = [session, ...(state.sessions || [])].slice(0, 40)
+      return write(id, state)
+    },
+    async queueCall(id, call) {
+      const state = read(id)
+      state.calls = [call, ...(state.calls || [])].slice(0, 40)
+      return write(id, state)
+    },
+    async updateCall(id, callId, patch) {
+      const state = read(id)
+      state.calls = (state.calls || []).map((row) => (row.id === callId ? { ...row, ...patch } : row))
+      return write(id, state)
+    },
+    async claimCall(id, callId) {
+      const state = read(id)
+      const row = (state.calls || []).find((item) => item.id === callId)
+      if (!row) return { ok: false, error: 'missing' }
+      if (row.status === 'calling' || row.status === 'completed' || row.status === 'simulated' || row.status === 'failed' || row.status === 'placing') {
+        return { ok: true, already: true, call: row, state }
+      }
+      if (row.status !== 'pending') return { ok: false, error: 'not_pending', call: row }
+      row.status = 'placing'
+      row.approveTaps = (row.approveTaps || 0) + 1
+      write(id, state)
+      return { ok: true, already: false, call: row, state: read(id) }
     },
   }
 }

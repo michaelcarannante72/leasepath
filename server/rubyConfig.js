@@ -51,6 +51,15 @@ export function sendMode(env = {}) {
   return String(env.RUBY_SEND_MODE || 'test').trim().toLowerCase() === 'live' ? 'live' : 'test'
 }
 
+export function callMode(env = {}) {
+  const requested = String(env.TWILIO_CALL_MODE || 'test').trim().toLowerCase()
+  const phone = String(env.TWILIO_PHONE_NUMBER || '').trim()
+  const token = String(env.TWILIO_AUTH_TOKEN || '').trim()
+  const account = String(env.TWILIO_ACCOUNT_SID || '').trim()
+  if (requested === 'live' && phone && token && account) return 'live'
+  return 'test'
+}
+
 export function nuanceConfigured(env = {}) {
   return Boolean(String(env.NUANCE_API_KEY || '').trim())
 }
@@ -85,6 +94,7 @@ export function publicRubyConfig(env = {}) {
     preview: !nuanceConfigured(env),
     billingReady: stripeConfigured(env),
     sendMode: sendMode(env),
+    callMode: callMode(env),
     fromEmail: rubyFromEmail(env),
   }
 }

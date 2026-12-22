@@ -8,6 +8,8 @@ import {
   rubyCallStatusLabel,
   rubyCallUsesFullscreen,
   rubyListingsPillLabel,
+  nextRubySheetSnap,
+  rubySheetCollapsesVideo,
 } from '../src/rubyCallUi.js'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
@@ -58,8 +60,9 @@ test('Ruby call UI is a FaceTime-style full-screen overlay with PiP, disclosure,
   assert.match(call, /Hide self-view/)
   assert.match(call, /Show self-view/)
   assert.match(call, /End Call/)
-  assert.match(call, /Draft Inquiry/)
-  assert.match(call, /Open listing \/ Apply/)
+  assert.match(call, /RubyListingList/)
+  assert.match(read('src/components/RubyListingCard.jsx'), /Draft inquiry/)
+  assert.match(read('src/components/RubyListingCard.jsx'), /View listing/)
   assert.match(call, /lp-ruby-listings-pill/)
   assert.match(call, /lp-ruby-sheet/)
   assert.match(call, /createPortal/)
@@ -76,9 +79,16 @@ test('Ruby call UI is a FaceTime-style full-screen overlay with PiP, disclosure,
   assert.match(css, /width: 116px/)
   assert.match(css, /height: 156px/)
   assert.match(css, /#E11D48/)
-  assert.match(css, /max-height: 65dvh/)
+  assert.match(css, /lp-ruby-sheet.is-peek/)
+  assert.match(css, /lp-ruby-sheet.is-half/)
+  assert.match(css, /lp-ruby-sheet.is-expanded/)
+  assert.match(css, /is-video-pip/)
+  assert.equal(nextRubySheetSnap('peek', 1), 'half')
+  assert.equal(nextRubySheetSnap('half', 1), 'expanded')
+  assert.equal(rubySheetCollapsesVideo('half'), true)
+  assert.equal(rubySheetCollapsesVideo('peek'), false)
   assert.match(css, /\.app\.is-ruby-call-fullscreen \.topbar/)
   assert.match(css, /\.app\.is-ruby-call-fullscreen \.dock/)
   assert.match(notes, /Ruby's Call Notes/)
-  assert.match(notes, /Have Ruby draft inquiry/)
+  assert.match(notes, /RubyListingList/)
 })

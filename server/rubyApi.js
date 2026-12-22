@@ -10,12 +10,14 @@ import {
   rubySecondsCap,
   rubyTrialSecondsCap,
   sendMode,
+  RUBY_WELCOME,
 } from './rubyConfig.js'
 import { nuanceSessionBody } from './rubyPrompt.js'
-import { prefsContainProgram, remainingSeconds, sanitizePrefs, withFreshPeriod } from './rubyStore.js'
+import { buildCallSummary, rubyMemoryPrompt, rubyOpeningInstructions, sanitizeMemoryListing, sanitizeTranscriptExcerpt } from './rubyMemory.js'
+import { prefsContainProgram, remainingMinuteBreakdown, remainingSeconds, sanitizePrefs, withFreshPeriod } from './rubyStore.js'
 import { searchApartments } from './rubySearch.js'
 import { deliverInquiry, draftInquiry, publicInquiry } from './rubyInquiry.js'
-import { applyBillingEvent, createCheckoutSession, createPortalSession, verifyStripeWebhook } from './billing.js'
+import { applyBillingEvent, createCheckoutSession, createPortalSession, createTopupCheckoutSession, verifyStripeWebhook } from './billing.js'
 import {
   callBodyHasProgram,
   draftCallQuestion,
@@ -94,7 +96,7 @@ function rubyLiveSecondsCap(state, auth, env) {
   return rubySecondsCap(env)
 }
 
-async function mintNuanceToken({ env, endUserId, fetchImpl }) {
+async function mintNuanceToken({ env, endUserId, fetchImpl, memoryPrompt = '' }) {
   const response = await fetchImpl(`${NUANCE_API}/session-tokens`, {
     method: 'POST',
     headers: {
@@ -104,6 +106,7 @@ async function mintNuanceToken({ env, endUserId, fetchImpl }) {
     body: JSON.stringify(nuanceSessionBody({
       endUserId,
       personaId: nuancePersonaId(env),
+      memoryPrompt,
     })),
   })
   const data = await response.json().catch(() => ({}))
@@ -181,19 +184,26 @@ export async function handleRubyApi({
   if (pathname === '/api/ruby/status' && method === 'GET') {
     const state = id ? withFreshPeriod(await store.read(id), now) : null
     const cap = rubyLiveSecondsCap(state, auth, env)
+    const minutes = state ? remainingMinuteBreakdown(state, cap, now) : { remainingSeconds: cap, bonusSeconds: 0, baseSeconds: cap }
+    const memoryPrompt = state ? rubyMemoryPrompt(state) : ''
     return json(200, {
       ...config,
       signedIn: auth.signedIn,
       email: auth.email || '',
       subscribed: rubyAccessActive(state, auth, env),
       trialing: state?.subscriptionStatus === 'trialing',
-      remainingSeconds: state ? remainingSeconds(state, cap, now) : cap,
+      remainingSeconds: minutes.remainingSeconds,
+      bonusSeconds: minutes.bonusSeconds,
+      baseSeconds: minutes.baseSeconds,
       secondsUsed: state?.secondsUsed || 0,
       minutesPerMonth: state?.subscriptionStatus === 'trialing' && !(auth.signedIn && isRubyCompEmail(auth.email, env)) ? 5 : config.minutesPerMonth,
       dollarLimit: state?.dollarLimit || '',
       bedrooms: state?.bedrooms || '',
       boroughs: Array.isArray(state?.boroughs) ? state.boroughs : [],
       neighborhoods: state?.neighborhoods || '',
+      memorySummary: state?.memorySummary || '',
+      lastListings: Array.isArray(state?.lastListings) ? state.lastListings : [],
+      openingInstructions: rubyOpeningInstructions(memoryPrompt, RUBY_WELCOME),
       inquiryCount: state?.inquiries?.filter((row) => row.status === 'queued').length || 0,
     }, auth.cookies)
   }
@@ -212,6 +222,23 @@ export async function handleRubyApi({
       accountId: accountKey(auth.sub),
       email: auth.email,
       origin: requestOrigin,
+      fetchImpl,
+    })
+    return json(checkout.status, checkout.json, auth.cookies)
+  }
+
+  if (pathname === '/api/billing/topup' && method === 'POST') {
+    if (!auth.signedIn) return json(401, { error: 'sign_in_required', message: 'Sign in to add Ruby minutes.' }, auth.cookies)
+    const state = await store.read(accountKey(auth.sub))
+    if (state?.subscriptionStatus !== 'active' && !(auth.signedIn && isRubyCompEmail(auth.email, env))) {
+      return json(402, { error: 'subscription_required', message: 'Top-up packs are for the paid $19/month Ruby plan.' }, auth.cookies)
+    }
+    const checkout = await createTopupCheckoutSession({
+      env,
+      accountId: accountKey(auth.sub),
+      email: auth.email,
+      origin: requestOrigin,
+      packId: body?.pack,
       fetchImpl,
     })
     return json(checkout.status, checkout.json, auth.cookies)
@@ -278,7 +305,7 @@ export async function handleRubyApi({
         return json(402, { error: 'subscription_required', message: 'Ruby is a paid plan. Open Pricing to start.', remainingSeconds: remaining }, auth.cookies)
       }
       if (remaining <= 0) {
-        return json(402, { error: 'minutes_exhausted', message: 'This month\'s Ruby minutes are used up. They reset with the next billing period.', remainingSeconds: 0 }, auth.cookies)
+        return json(402, { error: 'minutes_exhausted', message: 'This month\'s Ruby minutes are used up. Add more time, or wait for the next billing period.', remainingSeconds: 0 }, auth.cookies)
       }
     }
 
@@ -295,10 +322,12 @@ export async function handleRubyApi({
       }, auth.cookies)
     }
 
+    const memoryPrompt = rubyMemoryPrompt(state)
     const minted = await mintNuanceToken({
       env,
       endUserId: id.replace(/[^A-Za-z0-9_.:-]/g, '').slice(0, 128) || 'leasepath-user',
       fetchImpl,
+      memoryPrompt,
     })
     if (!minted.ok) {
       await store.addUsage(id, 0, cap, now)
@@ -314,6 +343,7 @@ export async function handleRubyApi({
       remainingSeconds: remaining,
       maxSessionSeconds,
       personaId: nuancePersonaId(env),
+      openingInstructions: rubyOpeningInstructions(memoryPrompt, RUBY_WELCOME),
     }, auth.cookies)
   }
 
@@ -461,26 +491,38 @@ export async function handleRubyApi({
       return json(400, { error: 'program', message: 'LeasePath does not store a program name.' }, auth.cookies)
     }
     const prefs = sanitizePrefs(body)
-    const listings = Array.isArray(body?.listings) ? body.listings.slice(0, 12).map((listing) => ({
-      id: String(listing?.id || '').slice(0, 80),
-      title: String(listing?.title || 'Apartment').replace(/\b(hasa|cityfheps|city\s*fheps|section\s*8|fheps|housing\s+voucher|voucher)\b/gi, ' ').replace(/\s+/g, ' ').trim().slice(0, 160) || 'Apartment',
-      url: String(listing?.url || '').slice(0, 300),
-      rent: listing?.rent ?? null,
-      bedrooms: String(listing?.bedrooms || '').slice(0, 12),
-      neighborhood: String(listing?.neighborhood || '').slice(0, 80),
-      borough: String(listing?.borough || '').slice(0, 40),
-      contact: String(listing?.contact || '').slice(0, 120),
-    })) : []
+    const listings = Array.isArray(body?.listings) ? body.listings.slice(0, 12).map(sanitizeMemoryListing) : []
+    const current = await store.read(id)
+    const mergedPrefs = sanitizePrefs({
+      dollarLimit: prefs.dollarLimit || current.dollarLimit,
+      bedrooms: prefs.bedrooms || current.bedrooms,
+      boroughs: prefs.boroughs.length ? prefs.boroughs : current.boroughs,
+      neighborhoods: prefs.neighborhoods || current.neighborhoods,
+    })
+    if (mergedPrefs.dollarLimit && mergedPrefs.bedrooms) {
+      await store.savePrefs(id, mergedPrefs)
+    }
+    const summary = buildCallSummary({
+      ...mergedPrefs,
+      listings,
+      message: body?.message,
+      transcript: sanitizeTranscriptExcerpt(body?.transcript),
+    })
     const session = {
       id: crypto.randomUUID(),
       startedAt: String(body?.startedAt || now.toISOString()).slice(0, 40),
       endedAt: now.toISOString(),
-      dollarLimit: prefs.dollarLimit,
-      bedrooms: prefs.bedrooms,
-      boroughs: prefs.boroughs,
-      neighborhoods: prefs.neighborhoods,
+      dollarLimit: mergedPrefs.dollarLimit,
+      bedrooms: mergedPrefs.bedrooms,
+      boroughs: mergedPrefs.boroughs,
+      neighborhoods: mergedPrefs.neighborhoods,
       listings,
       message: String(body?.message || '').slice(0, 240),
+      summary,
+    }
+    if (body?.midCall) {
+      await store.saveMemory(id, { summary, listings })
+      return json(200, { ok: true, session: publicSession(session) }, auth.cookies)
     }
     await store.saveSession(id, session)
     return json(200, { ok: true, session: publicSession(session) }, auth.cookies)

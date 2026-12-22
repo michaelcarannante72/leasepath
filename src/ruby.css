@@ -348,24 +348,41 @@
   display: grid;
   gap: 12px;
   margin: 8px 0 18px;
-  padding: 18px;
-  border-radius: 22px;
-  border: 1px solid var(--lp-line);
-  background: var(--lp-glass);
+  padding: 0;
+  border: 0;
+  background: transparent;
 }
 .lp-ruby-results h2 { margin: 0; color: #fff; }
 .lp-ruby-search-status { margin: 0; color: #fff; font-weight: 700; }
-.lp-ruby-listing-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.lp-ruby-listing-stack { display: grid; gap: 10px; }
+.lp-ruby-listing-disclaimer { margin: 0; }
+.lp-ruby-listing-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .lp-ruby-listing-card {
   display: grid;
   gap: 8px;
-  padding: 14px;
-  border-radius: 18px;
-  border: 1px solid #242B3D;
-  background: #181C28;
+  padding: 12px 0;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid #242B3D;
+  background: transparent;
 }
 .lp-ruby-listing-card p { margin: 0; color: var(--lp-muted); }
-.lp-ruby-listing-card strong { color: #fff; }
+.lp-ruby-listing-card strong,
+.lp-ruby-listing-title { color: #fff; font-size: 1.02rem; line-height: 1.3; }
+.lp-ruby-listing-meta { color: #B4BCD0; }
+.lp-ruby-listing-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lp-ruby-listing-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+.lp-ruby-listing-actions .lp-btn { min-height: 40px; padding: 0 10px; font-size: 0.86rem; }
+.lp-ruby-call-compact { min-width: 64px; }
+.lp-ask-call.is-compact { margin: 0; }
+.lp-ask-call.is-compact .lp-ask-call-panel { grid-column: 1 / -1; }
+.lp-ruby-topup { display: grid; gap: 8px; padding: 12px 0; }
+.lp-ruby-topup h3 { margin: 0; color: #fff; font-size: 1rem; }
 .lp-ruby-listing-card a { color: var(--lp-rose); font-weight: 700; }
 .lp-ruby-listing-card label { display: grid; gap: 6px; font-weight: 700; }
 .lp-ruby-listing-card textarea {
@@ -783,13 +800,48 @@
   left: 0;
   right: 0;
   bottom: 0;
-  max-height: 65dvh;
+  display: flex;
+  flex-direction: column;
+  height: 58dvh;
+  max-height: calc(100dvh - 72px);
   overflow: auto;
-  padding: 10px 16px max(1.25rem, env(safe-area-inset-bottom));
+  padding: 10px 16px calc(1.5rem + env(safe-area-inset-bottom));
   border-radius: 24px 24px 0 0;
   background: rgba(18, 21, 30, 0.95);
   border-top: 1px solid #242B3D;
   backdrop-filter: blur(20px);
+}
+.lp-ruby-sheet.is-peek { height: 32dvh; }
+.lp-ruby-sheet.is-half { height: 58dvh; }
+.lp-ruby-sheet.is-expanded { height: calc(100dvh - max(72px, env(safe-area-inset-top) + 56px)); }
+.lp-ruby-sheet-snaps { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.lp-ruby-call-shell.is-video-pip .lp-ruby-video,
+.lp-ruby-call-shell.is-video-pip .lp-ruby-call-video {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  width: 112px;
+  height: 152px;
+  min-height: 0;
+  max-height: 152px;
+  border-radius: 18px;
+  overflow: hidden;
+  z-index: 7;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+}
+.lp-ruby-call-shell.is-video-pip .lp-ruby-call-bar,
+.lp-ruby-call-shell.is-video-pip .lp-ruby-listings-pill,
+.lp-ruby-call-shell.is-video-pip .lp-ruby-self,
+.lp-ruby-call-shell.is-video-pip .lp-ruby-self-pill,
+.lp-ruby-call-shell.is-video-pip .lp-ruby-self-hide {
+  display: none;
+}
+.lp-ruby-call-shell.is-video-pip .lp-ruby-call-badge {
+  top: auto;
+  bottom: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  font-size: 0.62rem;
 }
 .lp-ruby-sheet-handle {
   display: block;
@@ -861,7 +913,7 @@ body.is-ruby-call-fullscreen { overflow: hidden; }
   font-weight: 800; text-decoration: none;
 }
 .lp-ruby-tab.is-current { background: #E11D48; border-color: #E11D48; }
-.lp-ruby-hub, .lp-ask-call-panel, .lp-ruby-listing-card {
+.lp-ruby-hub, .lp-ask-call-panel {
   background: #12151E;
 }
 .lp-ruby-hub { display: grid; gap: 16px; }
@@ -927,7 +979,7 @@ body.is-ruby-call-fullscreen { overflow: hidden; }
 }
 
 @media (max-width: 1023px) {
-  .lp-home, .lp-hub, .lp-pricing, .lp-ruby, .lp-approve { padding-bottom: 120px; }
+  .lp-home, .lp-hub, .lp-pricing, .lp-ruby, .lp-approve { padding-bottom: 28px; }
   .lp-hero { padding-top: 16px; }
   .lp-home h1 { font-size: clamp(1.85rem, 7vw, 2.6rem); }
   .lp-lede { font-size: 0.98rem; margin-bottom: 12px; }

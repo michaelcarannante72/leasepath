@@ -35,7 +35,8 @@ export class RubyBook extends DurableObject {
   async addUsage(seconds, cap, nowIso) {
     const state = withFreshPeriod(await this.read(), nowIso ? new Date(nowIso) : new Date())
     const add = Math.max(0, Math.floor(Number(seconds) || 0))
-    state.secondsUsed = Math.min(cap, (Number(state.secondsUsed) || 0) + add)
+    const bonus = Math.max(0, Number(state.bonusSeconds) || 0)
+    state.secondsUsed = Math.min(cap + bonus, (Number(state.secondsUsed) || 0) + add)
     state.activeSession = null
     return this.write(state)
   }
@@ -78,7 +79,28 @@ export class RubyBook extends DurableObject {
   async saveSession(session) {
     const state = await this.read()
     state.sessions = [session, ...(state.sessions || [])].slice(0, 40)
+    if (session?.summary) state.memorySummary = String(session.summary).slice(0, 900)
+    if (Array.isArray(session?.listings)) state.lastListings = session.listings.slice(0, 12)
     return this.write(state)
+  }
+
+  async saveMemory(memory) {
+    const state = await this.read()
+    if (memory?.summary) state.memorySummary = String(memory.summary).slice(0, 900)
+    if (Array.isArray(memory?.listings)) state.lastListings = memory.listings.slice(0, 12)
+    return this.write(state)
+  }
+
+  async creditTopup({ sessionId, seconds }) {
+    const state = await this.read()
+    const credited = Array.isArray(state.creditedTopups) ? state.creditedTopups : []
+    if (sessionId && credited.includes(sessionId)) {
+      return { already: true, state }
+    }
+    state.bonusSeconds = Math.max(0, Number(state.bonusSeconds) || 0) + Math.max(0, Math.floor(Number(seconds) || 0))
+    if (sessionId) state.creditedTopups = [sessionId, ...credited].slice(0, 80)
+    await this.write(state)
+    return { already: false, state }
   }
 
   async queueCall(call) {
@@ -140,6 +162,12 @@ export function durableRubyStore(namespace) {
     },
     saveSession(id, session) {
       return book(id).saveSession(session)
+    },
+    saveMemory(id, memory) {
+      return book(id).saveMemory(memory)
+    },
+    creditTopup(id, payload) {
+      return book(id).creditTopup(payload)
     },
     queueCall(id, call) {
       return book(id).queueCall(call)

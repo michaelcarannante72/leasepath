@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { tx } from '../i18nAuto.js'
 import { openAccount } from '../landing.js'
 import { RUBY_MINUTES_PER_MONTH, RUBY_PRICE_LABEL, rubyFetch } from '../rubyProduct.js'
+import { RubyTopupPacks } from './RubyTopupPacks.jsx'
+import { remainingMinutesLabel } from '../rubyMinutesUi.js'
 
 const TRIAL_CONSENT = 'I understand my 72-hour free trial automatically converts to $19/month unless I cancel before it ends'
 const TRIAL_DISCLOSURE = 'After the 72-hour (3-day) free trial ends, you will be automatically charged $19/month unless you cancel before the trial ends. You can cancel online anytime in one click.'
@@ -107,6 +109,8 @@ export function PricingPage({ signedIn }) {
               </div>
             </div>
           )}
+          {status?.subscribed ? <p className="lp-fine">{remainingMinutesLabel(status)}</p> : null}
+          {status?.subscribed ? <RubyTopupPacks status={status} /> : null}
           {status?.preview ? <p className="lp-fine">{tx('Preview mode is on because Nuance Labs is not configured. You can still try the Ruby workspace and Approve queue.')}</p> : null}
         </section>
         <section className="lp-tier" aria-labelledby="free-plan-title">

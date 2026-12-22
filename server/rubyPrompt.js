@@ -102,12 +102,13 @@ Use queue_inquiry only after the renter wants a landlord or broker contacted. Th
 Use queue_landlord_call when the renter asks you to call a landlord or leasing office. Queue the listing title, phone number, and question. Never place the call. Remind the renter it is waiting in Approve.
 Never send a voucher program name to a tool.`
 
-export function nuanceSessionBody({ endUserId, personaId = 'mira' }) {
+export function nuanceSessionBody({ endUserId, personaId = 'mira', memoryPrompt = '' }) {
+  const memory = String(memoryPrompt || '').trim()
   return {
     end_user_id: endUserId,
     personality: {
       persona_id: personaId,
-      system_prompt: RUBY_SYSTEM_PROMPT,
+      system_prompt: memory ? `${RUBY_SYSTEM_PROMPT}\n\n${memory}` : RUBY_SYSTEM_PROMPT,
     },
     interface_setup: {
       video: { input: { camera: true } },
@@ -115,7 +116,7 @@ export function nuanceSessionBody({ endUserId, personaId = 'mira' }) {
         type: 'responses',
         responses: {
           model: 'default',
-          instructions: RUBY_TOOL_INSTRUCTIONS,
+          instructions: memory ? `${RUBY_TOOL_INSTRUCTIONS}\n${memory}` : RUBY_TOOL_INSTRUCTIONS,
           tools: RUBY_TOOLS,
         },
       },

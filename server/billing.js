@@ -57,6 +57,46 @@ export async function createCheckoutSession({ env, accountId, email, origin, fet
   return { ok: true, status: 200, json: { url: result.json.url, id: result.json.id } }
 }
 
+export const RUBY_TOPUP_PACKS = {
+  plus15: { id: 'plus15', minutes: 15, seconds: 900, amount: 900, label: '+15 minutes', priceLabel: '$9' },
+  plus30: { id: 'plus30', minutes: 30, seconds: 1800, amount: 1500, label: '+30 minutes', priceLabel: '$15' },
+}
+
+export function topupPack(id) {
+  return RUBY_TOPUP_PACKS[String(id || '')] || null
+}
+
+export async function createTopupCheckoutSession({ env, accountId, email, origin, packId, fetchImpl = fetch }) {
+  const secret = String(env.STRIPE_SECRET_KEY || '').trim()
+  const pack = topupPack(packId)
+  if (!secret) {
+    return { ok: false, status: 503, json: { error: 'billing_not_configured', message: 'Ruby checkout is not open on this server yet.' } }
+  }
+  if (!pack) {
+    return { ok: false, status: 400, json: { error: 'pack', message: 'Choose a 15-minute or 30-minute Ruby top-up.' } }
+  }
+  const result = await stripeRequest(secret, '/checkout/sessions', {
+    mode: 'payment',
+    'line_items[0][price_data][currency]': 'usd',
+    'line_items[0][price_data][unit_amount]': String(pack.amount),
+    'line_items[0][price_data][product_data][name]': `Ruby ${pack.label}`,
+    'line_items[0][quantity]': '1',
+    success_url: `${origin}/#/ruby-hub?topup=success`,
+    cancel_url: `${origin}/#/pricing?topup=cancel`,
+    client_reference_id: accountId,
+    customer_email: email || undefined,
+    'metadata[account_id]': accountId,
+    'metadata[kind]': 'ruby_topup',
+    'metadata[pack]': pack.id,
+    'metadata[minutes]': String(pack.minutes),
+    integration_identifier: `leasepath_ruby_topup_${randomSuffix()}`,
+  }, fetchImpl)
+  if (!result.ok || !result.json?.url) {
+    return { ok: false, status: 502, json: { error: 'checkout', message: 'Checkout could not start. Try again in a moment.' } }
+  }
+  return { ok: true, status: 200, json: { url: result.json.url, id: result.json.id } }
+}
+
 export async function createPortalSession({ env, customerId, origin, fetchImpl = fetch }) {
   const secret = String(env.STRIPE_SECRET_KEY || '').trim()
   if (!secret) {
@@ -146,6 +186,20 @@ export async function applyBillingEvent({ event, store, kv = null }) {
   if (type === 'checkout.session.completed' || type === 'checkout.session.async_payment_succeeded') {
     if (object.payment_status && object.payment_status !== 'paid' && object.payment_status !== 'no_payment_required') {
       return { ok: true, ignored: true }
+    }
+    const topup = object.mode === 'payment' || object.metadata?.kind === 'ruby_topup'
+    if (topup) {
+      const pack = topupPack(object.metadata?.pack) || (Number(object.metadata?.minutes) === 30
+        ? RUBY_TOPUP_PACKS.plus30
+        : Number(object.metadata?.minutes) === 15
+          ? RUBY_TOPUP_PACKS.plus15
+          : null)
+      if (!pack || !store.creditTopup) return { ok: true, ignored: true }
+      const credited = await store.creditTopup(accountId, {
+        sessionId: String(object.id || ''),
+        seconds: pack.seconds,
+      })
+      return { ok: true, accountId, topup: true, already: Boolean(credited?.already), minutes: pack.minutes }
     }
     const trialCheckout = object.payment_status === 'no_payment_required' || object.status === 'trialing'
     await store.setSubscription(accountId, {

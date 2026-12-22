@@ -13,11 +13,13 @@ import {
   searchMessageFrom,
 } from '../rubyLiveTools.js'
 import { rubyCallHidesChrome, rubyCallUsesFullscreen } from '../rubyCallUi.js'
+import { remainingMinutesLabel } from '../rubyMinutesUi.js'
 import { ApproveQueue } from './ApproveQueue.jsx'
-import { AskRubyCall } from './AskRubyCall.jsx'
 import { RubyCallNotes } from './RubyCallNotes.jsx'
 import { RubyHub } from './RubyHub.jsx'
 import { RubyIntake } from './RubyIntake.jsx'
+import { RubyListingList } from './RubyListingList.jsx'
+import { RubyTopupPacks } from './RubyTopupPacks.jsx'
 import { RubyVideoCall } from './RubyVideoCall.jsx'
 
 const TRIAL_CONSENT = 'I understand my 72-hour free trial automatically converts to $19/month unless I cancel before it ends'
@@ -106,6 +108,10 @@ export function RubyWorkspace({ hub = false }) {
       setNeighborhoods(data.neighborhoods)
       rememberCall({ neighborhoods: data.neighborhoods })
     }
+    if (Array.isArray(data.lastListings) && data.lastListings.length && !listings.length) {
+      setListings(data.lastListings)
+      rememberCall({ listings: data.lastListings, searched: true, message: data.memorySummary || '' })
+    }
   }
 
   const attachTracks = (conversation) => {
@@ -142,6 +148,10 @@ export function RubyWorkspace({ hub = false }) {
         if (data.neighborhoods) {
           setNeighborhoods(data.neighborhoods)
           rememberCall({ neighborhoods: data.neighborhoods })
+        }
+        if (Array.isArray(data.lastListings) && data.lastListings.length) {
+          setListings((current) => (current.length ? current : data.lastListings))
+          rememberCall({ listings: data.lastListings, searched: true, message: data.memorySummary || '' })
         }
       } catch {
         /* status is optional on first paint */
@@ -185,6 +195,13 @@ export function RubyWorkspace({ hub = false }) {
         rememberCall({ listings: next, searched: true, message })
         applyPrefs(args, data)
         if (next.length) setListingsOpen(false)
+        rubyFetch('/api/ruby/sessions', {
+          method: 'POST',
+          body: JSON.stringify({
+            ...callNotesSnapshot(callRef.current),
+            midCall: true,
+          }),
+        }).catch(() => {})
         return compactVoiceSearch({ ...data, message })
       } catch {
         const message = tx(RUBY_SEARCH_FAILED)
@@ -229,15 +246,19 @@ export function RubyWorkspace({ hub = false }) {
     setSelfViewOn(true)
     setCallNotes(callNotesSnapshot(callRef.current))
     const notes = callNotesSnapshot(callRef.current)
-    rubyFetch('/api/ruby/sessions', {
-      method: 'POST',
-      body: JSON.stringify({
-        ...notes,
-        startedAt: seconds ? new Date(Date.now() - seconds * 1000).toISOString() : new Date().toISOString(),
-      }),
-    }).then(() => {
+    try {
+      await rubyFetch('/api/ruby/sessions', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...notes,
+          transcript: transcript.map((row) => ({ role: row.role, text: row.text })),
+          startedAt: seconds ? new Date(Date.now() - seconds * 1000).toISOString() : new Date().toISOString(),
+        }),
+      })
       window.dispatchEvent(new Event('leasepath:sessions'))
-    }).catch(() => {})
+    } catch {
+      /* notes still show locally if the save fails */
+    }
     refresh().catch(() => {})
   }
 
@@ -284,7 +305,7 @@ export function RubyWorkspace({ hub = false }) {
           void conversation.sendInterfaceEvent({
             type: 'response.create',
             response: {
-              instructions: `Open with this welcome, word for word, then wait for the renter:\n\n${RUBY_WELCOME}`,
+              instructions: latest.data.openingInstructions || `Open with this welcome, word for word, then wait for the renter:\n\n${RUBY_WELCOME}`,
             },
           })
         }
@@ -530,6 +551,7 @@ export function RubyWorkspace({ hub = false }) {
           draftingId={draftingId}
           onDraft={draftListing}
           onCallRuby={start}
+          status={status}
         />
       ) : null}
       {showHub ? null : afterCall ? (
@@ -620,8 +642,13 @@ export function RubyWorkspace({ hub = false }) {
           {fullscreenCall ? null : <p className="lp-fine">{tx('Ruby is an AI video agent, not a human broker.')}</p>}
           {status?.subscribed && !fullscreenCall ? (
             <p className="lp-ruby-cancel">
+              <span className="lp-fine">{remainingMinutesLabel(status)}</span>
+              {' '}
               <button type="button" className="lp-text-btn" onClick={openPortal}>{tx('Cancel anytime')}</button>
             </p>
+          ) : null}
+          {status?.subscribed && !fullscreenCall && (Number(status.remainingSeconds) || 0) <= 300 ? (
+            <RubyTopupPacks status={status} compact />
           ) : null}
         </section>
 
@@ -659,7 +686,7 @@ export function RubyWorkspace({ hub = false }) {
       {fullscreenCall || live || afterCall || showHub ? null : (
       <section className="lp-ruby-results" aria-labelledby="ruby-results-title">
         <h2 id="ruby-results-title">{tx('NYC apartments')}</h2>
-        <p className="lp-fine">{tx('Ruby is an AI apartment hunter. She looks up current public listings that fit your budget, bedrooms, and neighborhoods. Open each link and confirm the apartment yourself.')}</p>
+        <p className="lp-fine">{tx('Ruby is an AI apartment hunter. She looks up current public listings that fit your budget, bedrooms, and neighborhoods.')}</p>
         <div className="lp-hero-actions">
           <button type="button" className="lp-btn lp-btn-ruby" onClick={() => findApartments()} disabled={searching}>
             {searching ? tx('Ruby is looking up NYC apartments…') : tx('Find NYC apartments now')}
@@ -667,47 +694,15 @@ export function RubyWorkspace({ hub = false }) {
         </div>
         {searchMessage ? <p className="lp-ruby-search-status" role="status">{searchMessage}</p> : null}
         {listings.length ? (
-          <ul className="lp-ruby-listing-list">
-            {listings.map((listing) => {
-              const key = listing.id || listing.url
-              return (
-                <li key={key} className="lp-ruby-listing-card">
-                  <p className="lp-ruby-card-label">{listing.live ? tx('Live web search result') : (listing.label || tx('Listing'))}</p>
-                  <strong>{listing.title}</strong>
-                  <p>
-                    {[listing.neighborhood, listing.borough, listing.address].filter(Boolean).join(' · ')}
-                    {listing.rent ? ` · $${listing.rent}/mo` : ''}
-                    {listing.bedrooms ? ` · ${listing.bedrooms === 'studio' ? tx('Studio') : `${listing.bedrooms}BR`}` : ''}
-                  </p>
-                  {listing.summary ? <p>{listing.summary}</p> : null}
-                  {listing.source ? <p className="lp-fine">{tx('Source')}: {listing.source}</p> : null}
-                  {listing.contact ? <p className="lp-fine">{tx('Public contact')}: {listing.contact}</p> : null}
-                  {listing.url ? (
-                    <p>
-                      <a href={listing.url} target="_blank" rel="noopener noreferrer">{tx('Open listing')}</a>
-                    </p>
-                  ) : null}
-                  <label>
-                    {tx('Optional note for the landlord draft')}
-                    <textarea
-                      rows={2}
-                      value={draftNotes[key] || ''}
-                      onChange={(event) => setDraftNotes((rows) => ({ ...rows, [key]: event.target.value.slice(0, 400) }))}
-                    />
-                  </label>
-                  <button
-                    type="button"
-                    className="lp-btn"
-                    disabled={draftingId === key}
-                    onClick={() => draftListing(listing)}
-                  >
-                    {tx('Draft landlord message')}
-                  </button>
-                  <AskRubyCall listing={listing} mentionVoucher={mentionVoucher} />
-                </li>
-              )
-            })}
-          </ul>
+          <RubyListingList
+            listings={listings}
+            draftingId={draftingId}
+            onDraft={draftListing}
+            mentionVoucher={mentionVoucher}
+            showDraftNote
+            draftNotes={draftNotes}
+            onDraftNote={(key, value) => setDraftNotes((rows) => ({ ...rows, [key]: value }))}
+          />
         ) : null}
         {listings.length ? (
           <label className="lp-intake-check">
@@ -735,6 +730,7 @@ export function RubyWorkspace({ hub = false }) {
       ) : null}
 
       {error ? <p className="form-error" role="alert">{error}</p> : null}
+      {error && /minutes are used up/i.test(error) ? <RubyTopupPacks status={status} /> : null}
 
       {transcript.length && !fullscreenCall && !afterCall && !showHub ? (
         <section className="lp-transcript" aria-labelledby="transcript-title">

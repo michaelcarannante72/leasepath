@@ -116,6 +116,7 @@ export function publicSession(row) {
     neighborhoods: row.neighborhoods || '',
     listings: Array.isArray(row.listings) ? row.listings : [],
     message: row.message || '',
+    summary: row.summary || '',
   }
 }
 

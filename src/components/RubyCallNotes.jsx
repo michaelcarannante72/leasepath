@@ -2,6 +2,7 @@ import { tx } from '../i18nAuto.js'
 import { bedroomLabel } from '../rubyIntake.js'
 import { searchPlacesLabel } from '../rubyLiveTools.js'
 import { ApproveQueue } from './ApproveQueue.jsx'
+import { AskRubyCall } from './AskRubyCall.jsx'
 
 export function RubyCallNotes({
   notes,
@@ -59,6 +60,7 @@ export function RubyCallNotes({
                   >
                     {tx('Have Ruby draft inquiry')}
                   </button>
+                  <AskRubyCall listing={listing} />
                 </li>
               )
             })}

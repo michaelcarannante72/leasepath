@@ -74,6 +74,38 @@ export class RubyBook extends DurableObject {
     await this.write(state)
     return { ok: true, already: false, inquiry: row, state }
   }
+
+  async saveSession(session) {
+    const state = await this.read()
+    state.sessions = [session, ...(state.sessions || [])].slice(0, 40)
+    return this.write(state)
+  }
+
+  async queueCall(call) {
+    const state = await this.read()
+    state.calls = [call, ...(state.calls || [])].slice(0, 40)
+    return this.write(state)
+  }
+
+  async updateCall(callId, patch) {
+    const state = await this.read()
+    state.calls = (state.calls || []).map((row) => (row.id === callId ? { ...row, ...patch } : row))
+    return this.write(state)
+  }
+
+  async claimCall(callId) {
+    const state = await this.read()
+    const row = (state.calls || []).find((item) => item.id === callId)
+    if (!row) return { ok: false, error: 'missing' }
+    if (row.status === 'calling' || row.status === 'completed' || row.status === 'simulated' || row.status === 'failed' || row.status === 'placing') {
+      return { ok: true, already: true, call: row, state }
+    }
+    if (row.status !== 'pending') return { ok: false, error: 'not_pending', call: row }
+    row.status = 'placing'
+    row.approveTaps = (row.approveTaps || 0) + 1
+    await this.write(state)
+    return { ok: true, already: false, call: row, state }
+  }
 }
 
 export function durableRubyStore(namespace) {
@@ -105,6 +137,18 @@ export function durableRubyStore(namespace) {
     },
     claimInquiry(id, inquiryId) {
       return book(id).claimInquiry(inquiryId)
+    },
+    saveSession(id, session) {
+      return book(id).saveSession(session)
+    },
+    queueCall(id, call) {
+      return book(id).queueCall(call)
+    },
+    updateCall(id, callId, patch) {
+      return book(id).updateCall(callId, patch)
+    },
+    claimCall(id, callId) {
+      return book(id).claimCall(callId)
     },
   }
 }

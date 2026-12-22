@@ -4,7 +4,6 @@
   <url><loc>https://leasepath.app/privacy</loc></url>
   <url><loc>https://leasepath.app/terms</loc></url>
   <url><loc>https://leasepath.app/search</loc></url>
-  <url><loc>https://leasepath.app/leasebot</loc></url>
   <url><loc>https://leasepath.app/search/cityfheps/bronx/sro</loc></url>
   <url><loc>https://leasepath.app/search/cityfheps/brooklyn/sro</loc></url>
   <url><loc>https://leasepath.app/search/cityfheps/manhattan/sro</loc></url>
@@ -60,4 +59,70 @@
   <url><loc>https://leasepath.app/search/nycha-section-8/manhattan/4br</loc></url>
   <url><loc>https://leasepath.app/search/nycha-section-8/queens/4br</loc></url>
   <url><loc>https://leasepath.app/search/nycha-section-8/staten-island/4br</loc></url>
+  <url><loc>https://leasepath.app/ruby</loc></url>
+  <url><loc>https://leasepath.app/ruby-hub</loc></url>
+  <url><loc>https://leasepath.app/pricing</loc></url>
+  <url><loc>https://leasepath.app/handbook</loc></url>
+  <url><loc>https://leasepath.app/tools</loc></url>
+  <url><loc>https://leasepath.app/steps</loc></url>
+  <url><loc>https://leasepath.app/resources</loc></url>
+  <url><loc>https://leasepath.app/blog</loc></url>
+  <url><loc>https://leasepath.app/guides</loc></url>
+  <url><loc>https://leasepath.app/borough-guides</loc></url>
+  <url><loc>https://leasepath.app/after-you-find</loc></url>
+  <url><loc>https://leasepath.app/caseworker-pack</loc></url>
+  <url><loc>https://leasepath.app/inspection-prep</loc></url>
+  <url><loc>https://leasepath.app/scam-alerts</loc></url>
+  <url><loc>https://leasepath.app/moving-help</loc></url>
+  <url><loc>https://leasepath.app/know-your-rights</loc></url>
+  <url><loc>https://leasepath.app/landlord-welcome</loc></url>
+  <url><loc>https://leasepath.app/leasebot</loc></url>
+  <url><loc>https://leasepath.app/sponsor</loc></url>
+  <url><loc>https://leasepath.app/listing-check</loc></url>
+  <url><loc>https://leasepath.app/docs-tracker</loc></url>
+  <url><loc>https://leasepath.app/partners</loc></url>
+  <url><loc>https://leasepath.app/rent-calculator</loc></url>
+  <url><loc>https://leasepath.app/rent-share</loc></url>
+  <url><loc>https://leasepath.app/roadmap</loc></url>
+  <url><loc>https://leasepath.app/shelter-roadmap</loc></url>
+  <url><loc>https://leasepath.app/after-movein</loc></url>
+  <url><loc>https://leasepath.app/tenant-rights</loc></url>
+  <url><loc>https://leasepath.app/utility-help</loc></url>
+  <url><loc>https://leasepath.app/heap</loc></url>
+  <url><loc>https://leasepath.app/viewing-checklist</loc></url>
+  <url><loc>https://leasepath.app/viewing</loc></url>
+  <url><loc>https://leasepath.app/waitlist</loc></url>
+  <url><loc>https://leasepath.app/waitlist-tracker</loc></url>
+  <url><loc>https://leasepath.app/youth</loc></url>
+  <url><loc>https://leasepath.app/youth-lgbtq</loc></url>
+  <url><loc>https://leasepath.app/install</loc></url>
+  <url><loc>https://leasepath.app/share</loc></url>
+  <url><loc>https://leasepath.app/install-and-share</loc></url>
+  <url><loc>https://leasepath.app/match-alerts</loc></url>
+  <url><loc>https://leasepath.app/income-check</loc></url>
+  <url><loc>https://leasepath.app/income-prescreen</loc></url>
+  <url><loc>https://leasepath.app/list-unit</loc></url>
+  <url><loc>https://leasepath.app/voucher-ready</loc></url>
+  <url><loc>https://leasepath.app/blog/ask-before-you-tour</loc></url>
+  <url><loc>https://leasepath.app/blog/hunt-from-the-letter</loc></url>
+  <url><loc>https://leasepath.app/blog/three-different-doors</loc></url>
+  <url><loc>https://leasepath.app/guides/bronx</loc></url>
+  <url><loc>https://leasepath.app/guides/brooklyn</loc></url>
+  <url><loc>https://leasepath.app/guides/manhattan</loc></url>
+  <url><loc>https://leasepath.app/guides/queens</loc></url>
+  <url><loc>https://leasepath.app/guides/staten-island</loc></url>
+  <url><loc>https://leasepath.app/info/hiring</loc></url>
+  <url><loc>https://leasepath.app/info/submit-listings</loc></url>
+  <url><loc>https://leasepath.app/info/sponsor-leasepath</loc></url>
+  <url><loc>https://leasepath.app/info/work-with-us</loc></url>
+  <url><loc>https://leasepath.app/info/press</loc></url>
+  <url><loc>https://leasepath.app/info/rental-network</loc></url>
+  <url><loc>https://leasepath.app/info/browse</loc></url>
+  <url><loc>https://leasepath.app/info/near-me</loc></url>
+  <url><loc>https://leasepath.app/info/help</loc></url>
+  <url><loc>https://leasepath.app/info/do-not-sell</loc></url>
+  <url><loc>https://leasepath.app/info/cookies</loc></url>
+  <url><loc>https://leasepath.app/info/ad-choices</loc></url>
+  <url><loc>https://leasepath.app/info/listing-access</loc></url>
+  <url><loc>https://leasepath.app/info/listing-quality</loc></url>
 </urlset>

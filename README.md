@@ -77,7 +77,9 @@ The domain must live in the same Cloudflare account you deploy from. Because you
 
 `wrangler.jsonc` names the Worker `leasepath` and attaches custom domains `leasepath.app` and `www.leasepath.app`. Cloudflare creates the DNS records and the certificate. If a CNAME already exists on those hostnames (for example from an older Pages project), delete that record first, then deploy again.
 
-The Worker serves the Vite `dist` folder and handles every `/api/*` route plus `/privacy` and `/terms`. The app routes with the URL hash, so any other unknown path returns a real 404 (`public/404.html`) instead of the app shell. Static security headers and long cache lifetimes for hashed files come from `public/_headers`. A `workers.dev` URL is also created as a fallback.
+The Worker serves the Vite `dist` folder and handles every `/api/*` route plus `/privacy`, `/terms`, `/search/*`, `robots.txt`, and `sitemap.xml`. Public app paths such as `/ruby` and `/handbook` return the app shell with that route's title, description, canonical URL, and Open Graph tags. Hash links such as `#/ruby` still work. Unknown paths return a real 404 (`public/404.html`). Static security headers and long cache lifetimes for hashed files come from `public/_headers`. A `workers.dev` URL is also created as a fallback.
+
+Ruby can queue a landlord phone call. The call stays in Approve until the renter taps Approve. `TWILIO_CALL_MODE` defaults to `test`, which records a simulated call log. Set `TWILIO_CALL_MODE=live` plus `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_PHONE_NUMBER` to place a real Twilio call.
 
 After a deploy, installed copies pick up the new build the next time they open with a network connection. When the service worker rules change, bump `CACHE_VERSION` in `public/service-worker.js`.
 

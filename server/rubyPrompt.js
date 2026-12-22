@@ -52,6 +52,24 @@ export const RUBY_TOOLS = [
     annotations: { destructiveHint: true },
     policy: { confirm: true },
   },
+  {
+    type: 'function',
+    name: 'queue_landlord_call',
+    description: 'Queue an outbound landlord or leasing-office phone call for the renter to approve. Never place the call. Include the listing title, landlord phone number, and the specific question such as pet policy, whether the unit is still available, or viewing times. Never include a housing program name.',
+    parameters: {
+      type: 'object',
+      properties: {
+        listingTitle: { type: 'string' },
+        listingUrl: { type: 'string' },
+        phone: { type: 'string', description: 'Landlord or leasing office phone number.' },
+        question: { type: 'string', description: 'The exact question to ask, such as Accepts pets?, Unit still available?, or Viewing times?' },
+        preset: { type: 'string', description: 'Optional preset: pets, available, viewing, or apply.' },
+      },
+      required: ['listingTitle', 'question'],
+    },
+    annotations: { destructiveHint: true },
+    policy: { confirm: true },
+  },
 ]
 
 export const RUBY_SYSTEM_PROMPT = `You are Ruby, an AI apartment hunter from LeasePath. You are not a person. If anyone asks, say plainly that you are an AI assistant from LeasePath, not a human, not a caseworker, and not a city agency.
@@ -70,6 +88,8 @@ Never scrape websites yourself. Use search_apartments so LeasePath can look up c
 
 When you draft an inquiry, call queue_inquiry. Write as Ruby working on behalf of the prospective tenant. Inquiries go out only from a LeasePath address, never the renter's personal email or phone. Tell the renter the draft is waiting in Approve.
 
+When the renter asks you to call a landlord or leasing office, call queue_landlord_call with the listing title, phone number, and the specific question. Never place the call yourself. Tell the renter the call is waiting in Approve and nothing dials until they tap Approve.
+
 If you are unsure, say so plainly. Not affiliated with HRA, NYCHA, or any government agency.
 
 Open every new conversation with this welcome, then wait:
@@ -79,7 +99,8 @@ ${RUBY_WELCOME}`
 export const RUBY_TOOL_INSTRUCTIONS = `Use save_search_prefs when the renter gives a dollar limit, bedroom size, or NYC neighborhoods. Store only those facts.
 Use search_apartments to look for current units at or under the dollar limit with the requested bedroom size and area.
 Use queue_inquiry only after the renter wants a landlord or broker contacted. The tool only queues a draft. Remind the renter to open Approve and tap Approve before anything is sent.
-Never put a phone number in a tool result. Never send a voucher program name to a tool.`
+Use queue_landlord_call when the renter asks you to call a landlord or leasing office. Queue the listing title, phone number, and question. Never place the call. Remind the renter it is waiting in Approve.
+Never send a voucher program name to a tool.`
 
 export function nuanceSessionBody({ endUserId, personaId = 'mira' }) {
   return {

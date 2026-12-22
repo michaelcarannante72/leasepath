@@ -177,7 +177,7 @@ test('wrangler binds LISTINGS_KV and LISTINGS_LIMITER', () => {
   assert.match(config, /LISTINGS_KV/)
   assert.match(config, /2140cf57fe764bb49ec36f4ebf895e64/)
   assert.match(config, /LISTINGS_LIMITER/)
-  assert.match(config, /list-unit/)
+  assert.match(config, /"run_worker_first": true/)
 })
 
 test('list-unit page is ready to hand to a stranger: free to list, review, no application fees', () => {

@@ -16,6 +16,8 @@ import { guardListingSubmit } from './listingsGuard.js'
 import { comingSoonHtml, isApiPath, isAssetPath, PAUSED_ROBOTS, PAUSED_SITEMAP, sitePaused } from './pause.js'
 import { MAX_PHOTOS_TOTAL_BYTES } from '../src/data/listingForm.js'
 import { LEASEBOT_ONLY, leasebotSitemapXml } from '../src/features.js'
+import { isSpaPath, robotsTxt, sitemapXml } from '../src/seo.js'
+import { injectSeo } from '../server/seoHtml.js'
 
 export { UsageMeter, AccountBook, RubyBook }
 
@@ -66,7 +68,7 @@ function badRequest(status) {
 }
 
 // Clean shareable paths for hash-routed app pages. Each one 301s to the app route.
-const SHARE_PAGES = ['after-you-find', 'steps', 'resources', 'plan', 'blog', 'list-unit', 'listings-admin', 'edit-listing', 'voucher-ready', 'sponsor', 'listing-check', 'docs-tracker', 'guides', 'partners', 'rent-share', 'rent-calculator', 'roadmap', 'shelter-roadmap', 'after-movein', 'tenant-rights', 'utility-help', 'heap', 'viewing-checklist', 'viewing', 'waitlist', 'waitlist-tracker', 'youth', 'youth-lgbtq', 'install', 'share', 'install-and-share', 'caseworker-pack', 'inspection-prep', 'scam-alerts', 'moving-help', 'know-your-rights', 'landlord-welcome', 'match-alerts', 'income-check', 'income-prescreen', 'borough-guides', 'leasebot', 'pricing', 'ruby', 'approve', 'tools', 'handbook']
+const SHARE_PAGES = ['after-you-find', 'steps', 'resources', 'plan', 'blog', 'list-unit', 'listings-admin', 'edit-listing', 'voucher-ready', 'sponsor', 'listing-check', 'docs-tracker', 'guides', 'partners', 'rent-share', 'rent-calculator', 'roadmap', 'shelter-roadmap', 'after-movein', 'tenant-rights', 'utility-help', 'heap', 'viewing-checklist', 'viewing', 'waitlist', 'waitlist-tracker', 'youth', 'youth-lgbtq', 'install', 'share', 'install-and-share', 'caseworker-pack', 'inspection-prep', 'scam-alerts', 'moving-help', 'know-your-rights', 'landlord-welcome', 'match-alerts', 'income-check', 'income-prescreen', 'borough-guides', 'leasebot', 'pricing', 'ruby', 'ruby-hub', 'approve', 'tools', 'handbook']
 export const SHARE_PATHS = Object.fromEntries(
   SHARE_PAGES.flatMap((page) => [[`/${page}`, `/#/${page}`], [`/${page}/`, `/#/${page}`]]),
 )
@@ -110,8 +112,18 @@ async function route(request, env) {
     }))
   }
 
-  if (Object.hasOwn(SHARE_PATHS, url.pathname)) {
-    return withSecurity(new Response(null, { status: 301, headers: { location: new URL(SHARE_PATHS[url.pathname], url.origin).toString(), 'cache-control': 'public, max-age=3600' } }))
+  if (url.pathname === '/robots.txt') {
+    return withSecurity(new Response(request.method === 'HEAD' ? null : robotsTxt(), {
+      status: 200,
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'public, max-age=300' },
+    }))
+  }
+  if (url.pathname === '/sitemap.xml') {
+    const xml = LEASEBOT_ONLY ? leasebotSitemapXml() : sitemapXml()
+    return withSecurity(new Response(request.method === 'HEAD' ? null : xml, {
+      status: 200,
+      headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=300' },
+    }))
   }
   const slug = policySlug(url.pathname)
   if (slug) {
@@ -140,19 +152,24 @@ async function route(request, env) {
     }))
   }
   if (!url.pathname.startsWith('/api/')) {
-    // '/' and the two crawler files are listed in wrangler.jsonc's run_worker_first only
-    // so the pause switch (worker/pause.js) can answer them. With the site live this hands
-    // each one straight back to the real asset — the app shell, robots.txt, the sitemap.
-    if (url.pathname === '/sitemap.xml' && LEASEBOT_ONLY) {
-      return withSecurity(new Response(leasebotSitemapXml(), {
+    if (isAssetPath(url.pathname) && env.ASSETS) {
+      return env.ASSETS.fetch(request)
+    }
+    if (isSpaPath(url.pathname) && env.ASSETS) {
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return withSecurity(new Response(null, { status: 405, headers: { allow: 'GET, HEAD' } }))
+      }
+      const shell = await env.ASSETS.fetch(new Request(new URL('/', request.url), request))
+      const html = injectSeo(await shell.text(), url.pathname.replace(/\/+$/, '') || '/')
+      return withSecurity(new Response(request.method === 'HEAD' ? null : html, {
         status: 200,
         headers: {
-          'content-type': 'application/xml; charset=utf-8',
-          'cache-control': 'public, max-age=300',
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'public, max-age=60',
         },
       }))
     }
-    if (url.pathname === '/' || url.pathname === '/robots.txt' || url.pathname === '/sitemap.xml') {
+    if (url.pathname === '/' && env.ASSETS) {
       return env.ASSETS.fetch(request)
     }
     return jsonResponse({ status: 404, json: { error: 'not_found' }, cookies: [] })
@@ -172,7 +189,7 @@ async function route(request, env) {
     }
     if (text.length > limit) return badRequest(413)
     rawBody = text
-    if (text && url.pathname !== '/api/billing/webhook') {
+    if (text && url.pathname !== '/api/billing/webhook' && !url.pathname.startsWith('/api/ruby/twilio/')) {
       try {
         body = JSON.parse(text)
       } catch {
@@ -205,6 +222,7 @@ async function route(request, env) {
       listingsKv: env.LISTINGS_KV || null,
       signatureHeader: request.headers.get('stripe-signature') || '',
       rateLimit,
+      searchParams: url.searchParams,
     }))
   }
 

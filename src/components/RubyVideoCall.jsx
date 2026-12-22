@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom'
 import { tx } from '../i18nAuto.js'
 import { rubyCallStatusLabel, rubyListingsPillLabel } from '../rubyCallUi.js'
+import { AskRubyCall } from './AskRubyCall.jsx'
 import { Icon } from './Icon.jsx'
 
 function ListingCards({
@@ -36,6 +37,7 @@ function ListingCards({
             >
               {tx('Draft Inquiry')}
             </button>
+            <AskRubyCall listing={listing} />
           </li>
         )
       })}

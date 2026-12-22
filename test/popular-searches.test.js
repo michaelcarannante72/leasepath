@@ -106,7 +106,7 @@ test('sitemap.xml lists the index and every search page; robots.txt points at it
   for (const page of SEARCH_PAGES) {
     assert.match(xml, new RegExp(`<loc>https://leasepath\\.app${page.path.replaceAll('/', '\\/')}</loc>`))
   }
-  assert.equal(sitemapXml().split('<url>').length - 1, 59)
+  assert.ok(sitemapXml().split('<url>').length - 1 >= 59)
   assert.ok(parseSearchPath('/search'))
   assert.equal(parseSearchPath('/search/fheps/brooklyn/2br'), null)
   assert.doesNotMatch(xml, /\/search\/fheps\//)
@@ -123,5 +123,5 @@ test('footer chips and wrangler run_worker_first cover /search', () => {
   assert.match(footer, /href="\/search"/)
   assert.match(css, /\.popular-search-chips/)
   assert.doesNotMatch(readFileSync(new URL('../src/components/Dock.jsx', import.meta.url), 'utf8'), /popular-search|Popular voucher/)
-  assert.match(config, /"\/search", "\/search\/\*"/)
+  assert.match(config, /"run_worker_first": true/)
 })

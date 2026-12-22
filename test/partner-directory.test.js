@@ -42,5 +42,5 @@ test('App, Resources, worker, and page wire /partners', () => {
   assert.match(read('src/components/ResourcesPage.jsx'), /#\/partners/)
   assert.match(read('src/components/PartnerDirectoryPage.jsx'), /Legal aid and nonprofit partners/)
   assert.match(read('worker/index.js'), /'partners'/)
-  assert.match(read('wrangler.jsonc'), /"\/partners"/)
+  assert.match(read('wrangler.jsonc'), /"run_worker_first": true/)
 })

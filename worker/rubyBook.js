@@ -78,10 +78,37 @@ export class RubyBook extends DurableObject {
 
   async saveSession(session) {
     const state = await this.read()
-    state.sessions = [session, ...(state.sessions || [])].slice(0, 40)
+    const sessions = Array.isArray(state.sessions) ? state.sessions : []
+    const existing = sessions.findIndex((row) => row.id && session?.id && row.id === session.id)
+    if (existing >= 0) {
+      sessions[existing] = { ...sessions[existing], ...session }
+      state.sessions = sessions
+    } else {
+      state.sessions = [session, ...sessions].slice(0, 40)
+    }
     if (session?.summary) state.memorySummary = String(session.summary).slice(0, 900)
     if (Array.isArray(session?.listings)) state.lastListings = session.listings.slice(0, 12)
     return this.write(state)
+  }
+
+  async updateSession(sessionId, patch) {
+    const state = await this.read()
+    state.sessions = (state.sessions || []).map((row) => (row.id === sessionId ? { ...row, ...patch } : row))
+    return this.write(state)
+  }
+
+  async claimSummaryEmail(sessionId) {
+    const state = await this.read()
+    const id = String(sessionId || '')
+    const claimed = Array.isArray(state.summaryEmailClaims) ? state.summaryEmailClaims : []
+    if (id && claimed.includes(id)) {
+      const session = (state.sessions || []).find((row) => row.id === id) || null
+      return { already: true, session, state }
+    }
+    if (id) state.summaryEmailClaims = [id, ...claimed].slice(0, 80)
+    await this.write(state)
+    const session = (state.sessions || []).find((row) => row.id === id) || null
+    return { already: false, session, state }
   }
 
   async saveMemory(memory) {
@@ -162,6 +189,12 @@ export function durableRubyStore(namespace) {
     },
     saveSession(id, session) {
       return book(id).saveSession(session)
+    },
+    updateSession(id, sessionId, patch) {
+      return book(id).updateSession(sessionId, patch)
+    },
+    claimSummaryEmail(id, sessionId) {
+      return book(id).claimSummaryEmail(sessionId)
     },
     saveMemory(id, memory) {
       return book(id).saveMemory(memory)

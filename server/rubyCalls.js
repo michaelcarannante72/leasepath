@@ -117,6 +117,9 @@ export function publicSession(row) {
     listings: Array.isArray(row.listings) ? row.listings : [],
     message: row.message || '',
     summary: row.summary || '',
+    summaryEmailStatus: row.summaryEmailStatus || '',
+    summaryEmailTo: row.summaryEmailTo || '',
+    summaryEmailSentAt: row.summaryEmailSentAt || '',
   }
 }
 

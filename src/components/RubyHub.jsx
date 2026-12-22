@@ -92,6 +92,9 @@ export function RubyHub({ canTalk, onCallRuby, onDraft, draftingId = '', status 
                 {session.dollarLimit ? `$${Number(session.dollarLimit).toLocaleString('en-US')}/mo` : tx('Budget not set')}
                 {session.bedrooms ? ` · ${session.bedrooms === 'studio' ? tx('Studio') : `${session.bedrooms}BR`}` : ''}
               </p>
+              {session.summaryEmailStatus === 'sent' && session.summaryEmailTo ? (
+                <p className="lp-fine" role="status">{tx('Summary emailed to {email}', { email: session.summaryEmailTo })}</p>
+              ) : null}
               {session.summary || session.message ? <p>{session.summary || session.message}</p> : null}
               {(session.listings || []).length ? (
                 <RubyListingList listings={session.listings} draftingId={draftingId} onDraft={onDraft} />

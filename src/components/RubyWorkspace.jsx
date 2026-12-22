@@ -31,6 +31,8 @@ export function RubyWorkspace({ hub = false }) {
   const selfViewRef = useRef(null)
   const conversationRef = useRef(null)
   const startedAt = useRef(0)
+  const callSessionId = useRef('')
+  const endingCall = useRef(false)
   const [status, setStatus] = useState(null)
   const [phase, setPhase] = useState('idle')
   const [transcript, setTranscript] = useState([])
@@ -227,6 +229,8 @@ export function RubyWorkspace({ hub = false }) {
   }
 
   const hangUp = async () => {
+    if (endingCall.current) return
+    endingCall.current = true
     const conversation = conversationRef.current
     conversationRef.current = null
     try {
@@ -247,14 +251,22 @@ export function RubyWorkspace({ hub = false }) {
     setCallNotes(callNotesSnapshot(callRef.current))
     const notes = callNotesSnapshot(callRef.current)
     try {
-      await rubyFetch('/api/ruby/sessions', {
+      const { data } = await rubyFetch('/api/ruby/sessions', {
         method: 'POST',
         body: JSON.stringify({
           ...notes,
+          sessionId: callSessionId.current,
           transcript: transcript.map((row) => ({ role: row.role, text: row.text })),
           startedAt: seconds ? new Date(Date.now() - seconds * 1000).toISOString() : new Date().toISOString(),
         }),
       })
+      if (data?.session) {
+        setCallNotes((current) => ({
+          ...(current || notes),
+          summaryEmailStatus: data.session.summaryEmailStatus || '',
+          summaryEmailTo: data.session.summaryEmailTo || '',
+        }))
+      }
       window.dispatchEvent(new Event('leasepath:sessions'))
     } catch {
       /* notes still show locally if the save fails */
@@ -265,12 +277,15 @@ export function RubyWorkspace({ hub = false }) {
   const startPreview = async () => {
     setPhase('connecting')
     setError('')
+    endingCall.current = false
+    callSessionId.current = ''
     const { response, data } = await rubyFetch('/api/ruby/session-token', { method: 'POST', body: '{}' })
     if (!response.ok) {
       setPhase('idle')
       setError(data.message || tx('Ruby could not start.'))
       return
     }
+    if (data.callSessionId) callSessionId.current = data.callSessionId
     startedAt.current = Date.now()
     setPhase('preview')
     setTranscript([{ role: 'ruby', text: RUBY_WELCOME }])
@@ -284,6 +299,8 @@ export function RubyWorkspace({ hub = false }) {
     setCallNotes(null)
     setListingsOpen(false)
     setSelfViewOn(true)
+    endingCall.current = false
+    callSessionId.current = ''
     try {
       const latest = await rubyFetch('/api/ruby/status')
       const remaining = latest.data.remainingSeconds ?? (latest.data.minutesPerMonth || 30) * 60
@@ -294,6 +311,7 @@ export function RubyWorkspace({ hub = false }) {
           if (!response.ok || !data.token) {
             throw new Error(data.message || tx('Ruby could not start.'))
           }
+          if (data.callSessionId) callSessionId.current = data.callSessionId
           return data.token
         },
         maxSessionSeconds: Math.max(30, remaining || 1800),

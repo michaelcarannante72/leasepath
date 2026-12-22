@@ -1,4 +1,5 @@
 export const RUBY_CALL_MOBILE_MAX = 1023
+export const RUBY_SHEET_SNAPS = ['peek', 'half', 'expanded']
 
 export function rubyCallIsConnectingOrLive(phase) {
   return phase === 'connecting' || phase === 'live'
@@ -29,4 +30,14 @@ export function rubyCallStatusLabel(phase) {
   if (phase === 'live') return 'Live'
   if (phase === 'ended') return 'Call ended'
   return 'Ready'
+}
+
+export function nextRubySheetSnap(current, direction = 1) {
+  const index = Math.max(0, RUBY_SHEET_SNAPS.indexOf(current))
+  const next = Math.min(RUBY_SHEET_SNAPS.length - 1, Math.max(0, index + direction))
+  return RUBY_SHEET_SNAPS[next]
+}
+
+export function rubySheetCollapsesVideo(snap) {
+  return snap === 'half' || snap === 'expanded'
 }

@@ -9,7 +9,7 @@ const PRESETS = [
   { id: 'apply', label: 'Application steps' },
 ]
 
-export function AskRubyCall({ listing, mentionVoucher = false, onQueued }) {
+export function AskRubyCall({ listing, mentionVoucher = false, onQueued, compact = false }) {
   const [open, setOpen] = useState(false)
   const [preset, setPreset] = useState('available')
   const [question, setQuestion] = useState('')
@@ -47,9 +47,14 @@ export function AskRubyCall({ listing, mentionVoucher = false, onQueued }) {
   }
 
   return (
-    <div className="lp-ask-call">
-      <button type="button" className="lp-btn" onClick={() => setOpen((value) => !value)}>
-        {tx('Ask Ruby to Call')}
+    <div className={`lp-ask-call${compact ? ' is-compact' : ''}`}>
+      <button
+        type="button"
+        className={compact ? 'lp-btn lp-ruby-call-compact' : 'lp-btn'}
+        onClick={() => setOpen((value) => !value)}
+        aria-expanded={open}
+      >
+        {compact ? tx('Call') : tx('Ask Ruby to Call')}
       </button>
       {open ? (
         <div className="lp-ask-call-panel">

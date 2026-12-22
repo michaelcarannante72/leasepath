@@ -14,10 +14,14 @@ export function emptyRubyState() {
     stripeSubscriptionId: '',
     periodStart: '',
     secondsUsed: 0,
+    bonusSeconds: 0,
+    creditedTopups: [],
     activeSession: null,
     inquiries: [],
     sessions: [],
     calls: [],
+    memorySummary: '',
+    lastListings: [],
   }
 }
 
@@ -73,7 +77,20 @@ export function withFreshPeriod(state, now = new Date()) {
 
 export function remainingSeconds(state, cap, now = new Date()) {
   const current = withFreshPeriod(state, now)
-  return Math.max(0, cap - (Number(current.secondsUsed) || 0))
+  const bonus = Math.max(0, Number(current.bonusSeconds) || 0)
+  return Math.max(0, cap + bonus - (Number(current.secondsUsed) || 0))
+}
+
+export function remainingMinuteBreakdown(state, cap, now = new Date()) {
+  const current = withFreshPeriod(state, now)
+  const remaining = remainingSeconds(current, cap, now)
+  const bonus = Math.max(0, Number(current.bonusSeconds) || 0)
+  const unusedBonus = Math.min(bonus, remaining)
+  return {
+    remainingSeconds: remaining,
+    bonusSeconds: unusedBonus,
+    baseSeconds: Math.max(0, remaining - unusedBonus),
+  }
 }
 
 export function createMemoryRubyStore() {
@@ -111,7 +128,8 @@ export function createMemoryRubyStore() {
     async addUsage(id, seconds, cap, now = new Date()) {
       const state = withFreshPeriod(read(id), now)
       const add = Math.max(0, Math.floor(Number(seconds) || 0))
-      state.secondsUsed = Math.min(cap, (Number(state.secondsUsed) || 0) + add)
+      const bonus = Math.max(0, Number(state.bonusSeconds) || 0)
+      state.secondsUsed = Math.min(cap + bonus, (Number(state.secondsUsed) || 0) + add)
       state.activeSession = null
       return write(id, state)
     },
@@ -148,7 +166,25 @@ export function createMemoryRubyStore() {
     async saveSession(id, session) {
       const state = read(id)
       state.sessions = [session, ...(state.sessions || [])].slice(0, 40)
+      if (session?.summary) state.memorySummary = String(session.summary).slice(0, 900)
+      if (Array.isArray(session?.listings)) state.lastListings = session.listings.slice(0, 12)
       return write(id, state)
+    },
+    async saveMemory(id, memory) {
+      const state = read(id)
+      if (memory?.summary) state.memorySummary = String(memory.summary).slice(0, 900)
+      if (Array.isArray(memory?.listings)) state.lastListings = memory.listings.slice(0, 12)
+      return write(id, state)
+    },
+    async creditTopup(id, { sessionId, seconds }) {
+      const state = read(id)
+      const credited = Array.isArray(state.creditedTopups) ? state.creditedTopups : []
+      if (sessionId && credited.includes(sessionId)) {
+        return { already: true, state }
+      }
+      state.bonusSeconds = Math.max(0, Number(state.bonusSeconds) || 0) + Math.max(0, Math.floor(Number(seconds) || 0))
+      if (sessionId) state.creditedTopups = [sessionId, ...credited].slice(0, 80)
+      return { already: false, state: write(id, state) }
     },
     async queueCall(id, call) {
       const state = read(id)

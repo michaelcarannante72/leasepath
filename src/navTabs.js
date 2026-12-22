@@ -1,7 +1,7 @@
 /** One list for the mobile dock and the desktop header nav. Ruby sits right after Home. */
 export const NAV_TABS = [
   { id: 'home', label: 'Home', icon: 'home' },
-  { id: 'assistant', label: 'Ruby', icon: 'spark', center: true },
+  { id: 'assistant', label: 'Ruby', icon: 'phone', center: true },
   { id: 'pricing', label: 'Pricing', icon: 'card' },
   { id: 'handbook', label: 'Resources', icon: 'steps' },
 ]

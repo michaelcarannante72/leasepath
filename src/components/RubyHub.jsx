@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { tx } from '../i18nAuto.js'
 import { rubyFetch } from '../rubyProduct.js'
 import { ApproveQueue } from './ApproveQueue.jsx'
-import { AskRubyCall } from './AskRubyCall.jsx'
+import { RubyListingList } from './RubyListingList.jsx'
+import { RubyTopupPacks } from './RubyTopupPacks.jsx'
 
 function formatWhen(value) {
   if (!value) return ''
@@ -11,7 +12,7 @@ function formatWhen(value) {
   return date.toLocaleString()
 }
 
-export function RubyHub({ canTalk, onCallRuby, onDraft, draftingId = '' }) {
+export function RubyHub({ canTalk, onCallRuby, onDraft, draftingId = '', status = null }) {
   const [sessions, setSessions] = useState([])
   const [calls, setCalls] = useState([])
   const [error, setError] = useState('')
@@ -77,6 +78,7 @@ export function RubyHub({ canTalk, onCallRuby, onDraft, draftingId = '' }) {
         </button>
         <a className="lp-btn" href="#/ruby">{tx('Back to live video')}</a>
       </div>
+      <RubyTopupPacks status={status} />
       {error ? <p className="form-error" role="alert">{error}</p> : null}
 
       <div className="lp-ruby-call-notes-block">
@@ -87,34 +89,12 @@ export function RubyHub({ canTalk, onCallRuby, onDraft, draftingId = '' }) {
             <li key={session.id} className="lp-ruby-listing-card">
               <strong>{formatWhen(session.endedAt || session.startedAt)}</strong>
               <p className="lp-fine">
-                {session.dollarLimit ? `$${session.dollarLimit}/mo` : tx('Budget not set')}
+                {session.dollarLimit ? `$${Number(session.dollarLimit).toLocaleString('en-US')}/mo` : tx('Budget not set')}
                 {session.bedrooms ? ` · ${session.bedrooms === 'studio' ? tx('Studio') : `${session.bedrooms}BR`}` : ''}
               </p>
-              {session.message ? <p>{session.message}</p> : null}
+              {session.summary || session.message ? <p>{session.summary || session.message}</p> : null}
               {(session.listings || []).length ? (
-                <ul className="lp-ruby-listing-list">
-                  {session.listings.map((listing) => {
-                    const key = listing.id || listing.url || listing.title
-                    return (
-                      <li key={key} className="lp-ruby-listing-card">
-                        <strong>{listing.title}</strong>
-                        <p>{[listing.neighborhood, listing.borough].filter(Boolean).join(' · ')}</p>
-                        {listing.url ? (
-                          <p><a href={listing.url} target="_blank" rel="noopener noreferrer">{tx('Open listing / Apply')}</a></p>
-                        ) : null}
-                        <button
-                          type="button"
-                          className="lp-btn lp-btn-ruby"
-                          disabled={draftingId === key || !listing.url}
-                          onClick={() => onDraft?.(listing)}
-                        >
-                          {tx('Draft Inquiry')}
-                        </button>
-                        <AskRubyCall listing={listing} />
-                      </li>
-                    )
-                  })}
-                </ul>
+                <RubyListingList listings={session.listings} draftingId={draftingId} onDraft={onDraft} />
               ) : <p className="lp-fine">{tx('Ruby did not return apartments on this call.')}</p>}
             </li>
           ))}

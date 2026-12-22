@@ -17,6 +17,7 @@ import { buildCallSummary, rubyMemoryPrompt, rubyOpeningInstructions, sanitizeMe
 import { prefsContainProgram, remainingMinuteBreakdown, remainingSeconds, sanitizePrefs, withFreshPeriod } from './rubyStore.js'
 import { searchApartments } from './rubySearch.js'
 import { deliverInquiry, draftInquiry, publicInquiry } from './rubyInquiry.js'
+import { deliverSummaryEmail, sanitizeCallSessionId } from './rubySummaryEmail.js'
 import { applyBillingEvent, createCheckoutSession, createPortalSession, createTopupCheckoutSession, verifyStripeWebhook } from './billing.js'
 import {
   callBodyHasProgram,
@@ -88,6 +89,54 @@ function nuanceApiMessage(status, data) {
 function rubyAccessActive(state, auth, env) {
   if (state?.subscriptionStatus === 'active' || state?.subscriptionStatus === 'trialing') return true
   return Boolean(auth?.signedIn && isRubyCompEmail(auth.email, env))
+}
+
+async function sendPostCallSummaryEmail({ store, bookId, session, auth, env, fetchImpl, now }) {
+  if (!auth?.signedIn || !session?.id) return session
+  if (typeof store.claimSummaryEmail !== 'function') return session
+  try {
+    const claimed = await store.claimSummaryEmail(bookId, session.id)
+    if (claimed?.already) {
+      const prior = claimed.session || session
+      return {
+        ...session,
+        summaryEmailStatus: prior.summaryEmailStatus || session.summaryEmailStatus || '',
+        summaryEmailTo: prior.summaryEmailTo || session.summaryEmailTo || '',
+        summaryEmailSentAt: prior.summaryEmailSentAt || session.summaryEmailSentAt || '',
+      }
+    }
+    const delivery = await deliverSummaryEmail({
+      env,
+      to: auth.email || '',
+      session,
+      fetchImpl,
+    })
+    const patch = {
+      summaryEmailStatus: delivery.status,
+      summaryEmailTo: delivery.to || auth.email || '',
+      summaryEmailSentAt: delivery.status === 'sent' ? now.toISOString() : '',
+    }
+    if (typeof store.updateSession === 'function') {
+      const state = await store.updateSession(bookId, session.id, patch)
+      return (state.sessions || []).find((row) => row.id === session.id) || { ...session, ...patch }
+    }
+    return { ...session, ...patch }
+  } catch {
+    const patch = {
+      summaryEmailStatus: 'failed',
+      summaryEmailTo: auth.email || '',
+      summaryEmailSentAt: '',
+    }
+    try {
+      if (typeof store.updateSession === 'function') {
+        const state = await store.updateSession(bookId, session.id, patch)
+        return (state.sessions || []).find((row) => row.id === session.id) || { ...session, ...patch }
+      }
+    } catch {
+      /* call-end still succeeds if the status write fails */
+    }
+    return { ...session, ...patch }
+  }
 }
 
 function rubyLiveSecondsCap(state, auth, env) {
@@ -310,7 +359,8 @@ export async function handleRubyApi({
     }
 
     const maxSessionSeconds = Math.max(30, remaining || cap)
-    await store.startSession(id, { startedAt: now.getTime(), capSeconds: maxSessionSeconds })
+    const callSessionId = crypto.randomUUID()
+    await store.startSession(id, { id: callSessionId, startedAt: now.getTime(), capSeconds: maxSessionSeconds })
 
     if (!nuanceConfigured(env)) {
       return json(200, {
@@ -318,6 +368,7 @@ export async function handleRubyApi({
         token: null,
         remainingSeconds: remaining || cap,
         maxSessionSeconds,
+        callSessionId,
         message: 'Preview mode: Nuance Labs is not configured, so this is a labeled demo of Ruby, tools, and Approve.',
       }, auth.cookies)
     }
@@ -342,6 +393,7 @@ export async function handleRubyApi({
       token: minted.token,
       remainingSeconds: remaining,
       maxSessionSeconds,
+      callSessionId,
       personaId: nuancePersonaId(env),
       openingInstructions: rubyOpeningInstructions(memoryPrompt, RUBY_WELCOME),
     }, auth.cookies)
@@ -508,10 +560,14 @@ export async function handleRubyApi({
       message: body?.message,
       transcript: sanitizeTranscriptExcerpt(body?.transcript),
     })
+    const sessionId = sanitizeCallSessionId(body?.sessionId || body?.callSessionId)
+      || sanitizeCallSessionId(current.activeSession?.id)
+      || crypto.randomUUID()
+    const existing = (current.sessions || []).find((row) => row.id === sessionId)
     const session = {
-      id: crypto.randomUUID(),
-      startedAt: String(body?.startedAt || now.toISOString()).slice(0, 40),
-      endedAt: now.toISOString(),
+      id: sessionId,
+      startedAt: String(body?.startedAt || existing?.startedAt || now.toISOString()).slice(0, 40),
+      endedAt: existing?.endedAt || now.toISOString(),
       dollarLimit: mergedPrefs.dollarLimit,
       bedrooms: mergedPrefs.bedrooms,
       boroughs: mergedPrefs.boroughs,
@@ -519,13 +575,25 @@ export async function handleRubyApi({
       listings,
       message: String(body?.message || '').slice(0, 240),
       summary,
+      summaryEmailStatus: existing?.summaryEmailStatus || '',
+      summaryEmailTo: existing?.summaryEmailTo || '',
+      summaryEmailSentAt: existing?.summaryEmailSentAt || '',
     }
     if (body?.midCall) {
       await store.saveMemory(id, { summary, listings })
       return json(200, { ok: true, session: publicSession(session) }, auth.cookies)
     }
     await store.saveSession(id, session)
-    return json(200, { ok: true, session: publicSession(session) }, auth.cookies)
+    const emailed = await sendPostCallSummaryEmail({
+      store,
+      bookId: id,
+      session,
+      auth,
+      env,
+      fetchImpl,
+      now,
+    })
+    return json(200, { ok: true, session: publicSession(emailed) }, auth.cookies)
   }
 
   if (pathname === '/api/ruby/calls' && method === 'GET') {

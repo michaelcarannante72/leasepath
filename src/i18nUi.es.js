@@ -1353,4 +1353,5 @@ export const UI_ES = {
   "Opening checkout…": "Abriendo el pago…",
   "+{minutes} minutes · {price}": "+{minutes} minutos · {price}",
   "Add a note": "Agregar una nota",
+  "Summary emailed to {email}": "Resumen enviado a {email}",
 }

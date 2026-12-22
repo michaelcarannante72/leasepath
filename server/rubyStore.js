@@ -22,6 +22,7 @@ export function emptyRubyState() {
     calls: [],
     memorySummary: '',
     lastListings: [],
+    summaryEmailClaims: [],
   }
 }
 
@@ -165,10 +166,34 @@ export function createMemoryRubyStore() {
     },
     async saveSession(id, session) {
       const state = read(id)
-      state.sessions = [session, ...(state.sessions || [])].slice(0, 40)
+      const sessions = Array.isArray(state.sessions) ? state.sessions : []
+      const existing = sessions.findIndex((row) => row.id && session?.id && row.id === session.id)
+      if (existing >= 0) {
+        sessions[existing] = { ...sessions[existing], ...session }
+        state.sessions = sessions
+      } else {
+        state.sessions = [session, ...sessions].slice(0, 40)
+      }
       if (session?.summary) state.memorySummary = String(session.summary).slice(0, 900)
       if (Array.isArray(session?.listings)) state.lastListings = session.listings.slice(0, 12)
       return write(id, state)
+    },
+    async updateSession(id, sessionId, patch) {
+      const state = read(id)
+      state.sessions = (state.sessions || []).map((row) => (row.id === sessionId ? { ...row, ...patch } : row))
+      return write(id, state)
+    },
+    async claimSummaryEmail(id, sessionId) {
+      const state = read(id)
+      const claimed = Array.isArray(state.summaryEmailClaims) ? state.summaryEmailClaims : []
+      if (sessionId && claimed.includes(sessionId)) {
+        const session = (state.sessions || []).find((row) => row.id === sessionId) || null
+        return { already: true, session, state }
+      }
+      if (sessionId) state.summaryEmailClaims = [sessionId, ...claimed].slice(0, 80)
+      const next = write(id, state)
+      const session = (next.sessions || []).find((row) => row.id === sessionId) || null
+      return { already: false, session, state: next }
     },
     async saveMemory(id, memory) {
       const state = read(id)

@@ -20,6 +20,9 @@ export function RubyCallNotes({
       <p className="lp-ruby-card-label">{tx('After the call')}</p>
       <h2 id="ruby-call-notes-title">{tx("Ruby's Call Notes")}</h2>
       <p className="lp-fine">{tx('Ruby is an AI apartment hunter. Nothing is sent until you tap Approve.')}</p>
+      {notes.summaryEmailStatus === 'sent' && notes.summaryEmailTo ? (
+        <p className="lp-fine" role="status">{tx('Summary emailed to {email}', { email: notes.summaryEmailTo })}</p>
+      ) : null}
       {notes.summary ? <p>{notes.summary}</p> : null}
 
       <div className="lp-ruby-call-notes-block">
